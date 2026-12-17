@@ -182,7 +182,7 @@
   <button class="knopf" id="btn-speichern">Speichern und laden</button>
   <button class="knopf zweit" id="btn-abmelden" hidden>Token von diesem Gerät löschen</button>
   <div class="fehler" id="setup-fehler" hidden></div>
-  <div class="klein" style="margin-top:10px">Token-Rechte: nur dieses Repo · Contents: Read and write · Actions: Read and write.</div>
+  <div class="klein" style="margin-top:10px">Token-Rechte: nur dieses Repo · Contents: Read-only · Actions: Read and write.</div>
 </section>
 
 <main id="app" hidden>
@@ -540,44 +540,30 @@
     return Object.keys(sauber).length ? sauber : null;
   }
   function aendereNotiz(t, aendern, wirktAufHeute) {
-    if (speichert) return;
     const n = { ...(notizen[t] || {}) };
     n.tags = [...(n.tags || [])];
     aendern(n);
     notizen[t] = n;
     geaendert.add(t);
-    if (wirktAufHeute) neuNoetig = true;
     zeigeEingabe(); zeigeKalender(); zeigeKosten();
     $("notiz-status").textContent = "…";
     clearTimeout(speicherTimer);
     speicherTimer = setTimeout(speichereNotizen, 1200);
   }
+  // Notizen gehen als Teil einer Auswertung an GitHub (dafür reicht „Actions: Read and write“).
   async function speichereNotizen() {
-    if (!geaendert.size || speichert) return;
+    if (!geaendert.size) return;
+    if (laeuft) { neuNoetig = true; return; }          // nach dem laufenden Durchgang
     const status = $("notiz-status");
-    speichert = true; zeigeEingabe();
-    status.textContent = "Speichere …";
-    try {
-      let ok = false;
-      for (let versuch = 0; versuch < 3 && !ok; versuch++) {
-        const fern = await ladeNotizenRoh();
-        const neu = { ...fern.obj };
-        for (const t of geaendert) { const n = bereinige(notizen[t]); if (n) neu[t] = n; else delete neu[t]; }
-        const r = await gh(`/repos/${zugang().repo}/contents/data/notizen.json`, {
-          method: "PUT", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: "Notiz aus der App", branch: "main", content: b64(JSON.stringify(neu, null, 1) + "\n"), ...(fern.sha ? { sha: fern.sha } : {}) }),
-        }, [409, 422]);
-        if (r.ok) { ok = true; notizen = neu; }
-      }
-      if (!ok) throw new Error("Speichern hat nicht geklappt. Bitte nochmal antippen.");
-      geaendert.clear();
-      merkeCache();
-      status.textContent = "Gespeichert";
-      if (neuNoetig) { neuNoetig = false; neuAuswerten(true); }
-    } catch (e) {
-      status.textContent = e.message;
-    } finally {
-      speichert = false; zeigeEingabe();
+    const paket = {};
+    for (const t of geaendert) paket[t] = bereinige(notizen[t]);
+    geaendert.clear();
+    status.textContent = "Speichere und werte neu aus …";
+    const ok = await neuAuswerten(true, paket);
+    if (ok) { status.textContent = "Gespeichert"; }
+    else {
+      for (const t of Object.keys(paket)) geaendert.add(t);
+      status.textContent = "Nicht gespeichert – tippe nochmal, sobald du Netz hast.";
     }
   }
 
@@ -927,8 +913,9 @@
 
   // ---------------- Neu auswerten ----------------
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function neuAuswerten(automatisch = false) {
-    if (laeuft) { if (automatisch) neuNoetig = true; return; }
+  async function neuAuswerten(automatisch = false, notizPaket = null) {
+    if (laeuft) { if (automatisch) neuNoetig = true; return false; }
+    let erfolg = false;
     laeuft = true;
     const knopf = $("btn-neu"), status = $("neu-status");
     const { repo } = zugang();
@@ -939,7 +926,7 @@
       status.textContent = automatisch ? "Passe Empfehlung an …" : "Starte Auswertung …";
       await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ref: "main", inputs: { push: "false" } }),
+        body: JSON.stringify({ ref: "main", inputs: notizPaket ? { push: "false", notiz: JSON.stringify(notizPaket) } : { push: "false" } }),
       });
       let lauf = null;
       while (Date.now() - start < 5 * 60000) {
@@ -957,13 +944,16 @@
       await warte(2500);
       await laden();
       status.textContent = "Aktualisiert um " + new Date().toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
+      erfolg = true;
     } catch (e) {
       status.textContent = e.message;
     } finally {
       laeuft = false;
       knopf.disabled = false;
-      if (neuNoetig && !geaendert.size) { neuNoetig = false; neuAuswerten(true); }
+      if (geaendert.size) { neuNoetig = false; setTimeout(speichereNotizen, 0); }
+      else if (neuNoetig) { neuNoetig = false; setTimeout(() => neuAuswerten(true), 0); }
     }
+    return erfolg;
   }
 
   // ---------------- Bedienung ----------------
