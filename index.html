@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Morgenbericht">
+<meta name="theme-color" content="#0e0e10">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<title>Morgenbericht</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0e0e10;
+    --surface-1: #191919;
+    --surface-2: #232325;
+    --line: #2e2e31;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #2a2a2d;
+    --series-schlaf: #338ced;
+    --series-schnitt: #e76624;
+    --series-hrv: #00a888;
+    --series-bb: #d28e05;
+    --series-puls: #e24d8b;
+    --series-last: #9887ef;
+    --ref: #8a8a8f;
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --neutral: #6b6b70;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text-primary);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 28px); max-width: 640px; margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 14px; }
+  header h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  header .datum { color: var(--text-secondary); font-size: 14px; }
+  button { font: inherit; color: inherit; border: 0; cursor: pointer; }
+  .icon-btn { background: var(--surface-2); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  .card { background: var(--surface-1); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+  .card h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin: 0 0 10px; }
+
+  /* Heute */
+  .ampel { display: flex; align-items: center; gap: 12px; }
+  .ampel .punkt { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #111; font-size: 20px; }
+  .ampel .titel { font-size: 21px; font-weight: 700; line-height: 1.2; }
+  .ampel .stand { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+  .empfehlung { margin: 14px 0 6px; font-size: 17px; }
+  .schlafen { color: var(--text-secondary); font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .chip { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--text-primary); }
+  .chip.leer { color: var(--text-secondary); }
+  .countdown { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+  .countdown .zahl { font-size: 22px; font-weight: 700; }
+  .countdown .text { color: var(--text-secondary); font-size: 14px; }
+  .aktion { width: 100%; margin-top: 12px; background: var(--surface-2); border-radius: 14px; padding: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .aktion[disabled] { opacity: 0.6; }
+  .aktion-status { text-align: center; color: var(--text-secondary); font-size: 13px; min-height: 18px; margin-top: 6px; }
+
+  /* Kacheln */
+  .kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .kachel { background: var(--surface-1); border-radius: var(--radius); padding: 14px; }
+  .kachel .name { color: var(--text-secondary); font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  .kachel .name i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .kachel .wert { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
+  .kachel .wert small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+  .kachel .vergleich { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+
+  /* Zeitraum */
+  .zeitraum { display: flex; background: var(--surface-1); border-radius: 12px; padding: 3px; margin: 4px 0 12px; }
+  .zeitraum button { flex: 1; background: none; padding: 8px 0; border-radius: 9px; font-size: 14px; color: var(--text-secondary); }
+  .zeitraum button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
+
+  .chart-kopf { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .chart-kopf h2 { margin: 0; }
+  .chart-kopf .kennzahl { font-size: 14px; color: var(--text-secondary); }
+  .chart-kopf .kennzahl b { color: var(--text-primary); }
+  .legende { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-secondary); margin: 2px 0 8px; }
+  .legende span { display: inline-flex; align-items: center; gap: 5px; }
+  .legende i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+  .legende i.balken { width: 9px; height: 9px; border-radius: 2px; }
+  .legende i.strich { background: repeating-linear-gradient(90deg, var(--ref) 0 4px, transparent 4px 7px) !important; }
+  .legende i.band { height: 9px; border-radius: 2px; }
+  .chart-box { position: relative; height: 190px; }
+
+  /* Ampel-Verlauf */
+  .ampel-reihe { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .ampel-tag { text-align: center; font-size: 11px; color: var(--text-secondary); }
+  .ampel-tag .p { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 3px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #111; }
+  .ampel-tag .p.leer { background: var(--surface-2); color: var(--text-secondary); }
+  .ampel-legende { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
+
+  /* Einheiten */
+  .einheit { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .einheit:first-of-type { border-top: 0; }
+  .einheit .wann { color: var(--text-secondary); font-size: 13px; }
+  .einheit .last { color: var(--text-secondary); white-space: nowrap; margin-left: 10px; }
+
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; }
+
+  /* Einrichtung */
+  .setup label { display: block; font-size: 14px; color: var(--text-secondary); margin: 12px 0 6px; }
+  .setup input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-primary); border-radius: 12px; padding: 12px; font-size: 16px; }
+  .setup .knopf { width: 100%; margin-top: 16px; background: var(--series-schlaf); color: #fff; border-radius: 14px; padding: 13px; font-weight: 600; }
+  .setup .hinweis { font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
+  .setup .zweit { background: var(--surface-2); color: var(--text-primary); }
+  .fehler { color: #ff8a8a; font-size: 14px; margin-top: 10px; }
+  .leer-hinweis { color: var(--text-secondary); text-align: center; padding: 30px 10px; }
+  .fuss { color: var(--text-secondary); font-size: 12px; text-align: center; margin-top: 18px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Morgenbericht</h1>
+    <div class="datum" id="kopf-datum"></div>
+  </div>
+  <button class="icon-btn" id="btn-einstellungen" aria-label="Einstellungen">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+
+<!-- Einrichtung -->
+<section class="card setup" id="setup" hidden>
+  <h2>Einrichtung</h2>
+  <div>Die App liest deine Daten direkt aus deinem privaten GitHub-Repo. Dafür braucht sie einmal einen Zugangsschlüssel. Er bleibt nur auf diesem Gerät gespeichert.</div>
+  <label for="in-repo">Repo</label>
+  <input id="in-repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="MichlClaude/Garmin-Morgenbericht">
+  <label for="in-token">GitHub-Token</label>
+  <input id="in-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
+  <button class="knopf" id="btn-speichern">Speichern und laden</button>
+  <button class="knopf zweit" id="btn-abmelden" hidden>Token von diesem Gerät löschen</button>
+  <div class="fehler" id="setup-fehler" hidden></div>
+  <div class="hinweis">Token-Rechte: nur dieses Repo · Contents: Read-only · Actions: Read and write.</div>
+</section>
+
+<main id="app" hidden>
+  <section class="card" id="heute">
+    <div class="ampel">
+      <div class="punkt" id="h-punkt" aria-hidden="true"></div>
+      <div>
+        <div class="titel" id="h-titel"></div>
+        <div class="stand" id="h-stand"></div>
+      </div>
+    </div>
+    <div class="empfehlung" id="h-empfehlung"></div>
+    <div class="schlafen" id="h-schlafen"></div>
+    <div class="chips" id="h-gruende"></div>
+    <div class="countdown">
+      <div class="text" id="h-wk-name"></div>
+      <div><span class="zahl" id="h-wk-wochen"></span> <span class="text" id="h-wk-tage"></span></div>
+    </div>
+    <button class="aktion" id="btn-neu">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+      Neu auswerten
+    </button>
+    <div class="aktion-status" id="neu-status" aria-live="polite"></div>
+  </section>
+
+  <div class="kacheln" id="kacheln"></div>
+
+  <div class="zeitraum" role="group" aria-label="Zeitraum">
+    <button data-tage="14" aria-pressed="false">2 Wochen</button>
+    <button data-tage="28" aria-pressed="true">4 Wochen</button>
+    <button data-tage="90" aria-pressed="false">3 Monate</button>
+  </div>
+
+  <section class="card">
+    <h2>Ampel · letzte 14 Tage</h2>
+    <div class="ampel-reihe" id="ampel-reihe"></div>
+    <div class="ampel-legende">
+      <span>✓ Grün</span><span>~ Gelb</span><span>✕ Rot</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Schlaf</h2><div class="kennzahl" id="k-schlaf"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--series-schlaf)"></i>Stunden pro Nacht</span>
+      <span><i style="background:var(--series-schnitt)"></i>7-Tage-Schnitt</span>
+      <span><i class="strich"></i>Ziel 7 h</span>
+    </div>
+    <div class="chart-box"><canvas id="c-schlaf" role="img" aria-label="Schlafdauer pro Nacht"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>HRV</h2><div class="kennzahl" id="k-hrv"></div></div>
+    <div class="legende">
+      <span><i style="background:var(--series-hrv)"></i>HRV letzte Nacht (ms)</span>
+      <span><i class="band" style="background:rgba(160,160,170,0.28)"></i>Garmin-Basisbereich</span>
+    </div>
+    <div class="chart-box"><canvas id="c-hrv" role="img" aria-label="HRV pro Nacht mit Basisbereich"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Body Battery</h2><div class="kennzahl" id="k-bb"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--series-bb)"></i>Höchstwert pro Tag</span>
+      <span><i class="strich"></i>Grenze Gelb (70)</span>
+    </div>
+    <div class="chart-box"><canvas id="c-bb" role="img" aria-label="Body Battery Höchstwert pro Tag"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Ruhepuls</h2><div class="kennzahl" id="k-puls"></div></div>
+    <div class="legende">
+      <span><i style="background:var(--series-puls)"></i>Ruhepuls (bpm)</span>
+      <span><i class="strich"></i>28-Tage-Schnitt</span>
+    </div>
+    <div class="chart-box"><canvas id="c-puls" role="img" aria-label="Ruhepuls pro Tag"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Belastung</h2><div class="kennzahl" id="k-last"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--series-last)"></i>Belastung pro Tag</span>
+    </div>
+    <div class="chart-box"><canvas id="c-last" role="img" aria-label="Trainingsbelastung pro Tag"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Letzte Einheiten</h2>
+    <div id="einheiten"></div>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Alle Werte als Tabelle</summary>
+      <div style="overflow-x:auto"><table id="tabelle"></table></div>
+    </details>
+  </section>
+
+  <div class="fuss" id="fuss"></div>
+</main>
+
+<div class="leer-hinweis" id="laden">Lade Daten …</div>
+
+<script src="chart.umd.min.js"></script>
+<script>
+"use strict";
+(() => {
+  // ---------------- Speicher (nur dieses Gerät) ----------------
+  const merker = {};
+  const speicher = {
+    get(k) { try { return localStorage.getItem(k); } catch { return merker[k] ?? null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { merker[k] = v; } },
+    del(k) { try { localStorage.removeItem(k); } catch { delete merker[k]; } },
+  };
+  const API = "https://api.github.com";
+  const WORKFLOW = "morgenbericht.yml";
+  const $ = (id) => document.getElementById(id);
+  const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  let verlauf = {}, bericht = null, tage = Number(speicher.get("zeitraum")) || 28;
+  const charts = {};
+
+  // ---------------- GitHub ----------------
+  function zugang() {
+    return { token: speicher.get("gh_token"), repo: speicher.get("gh_repo") || "MichlClaude/Garmin-Morgenbericht" };
+  }
+  async function gh(pfad, optionen = {}) {
+    const { token } = zugang();
+    const antwort = await fetch(API + pfad, {
+      cache: "no-store",
+      ...optionen,
+      headers: {
+        Authorization: "Bearer " + token,
+        "X-GitHub-Api-Version": "2022-11-28",
+        Accept: "application/vnd.github+json",
+        ...(optionen.headers || {}),
+      },
+    });
+    if (antwort.status === 401) throw new Error("Token ungültig oder abgelaufen. Bitte unter Einstellungen neu eintragen.");
+    if (antwort.status === 403) throw new Error("Token hat zu wenig Rechte (Contents: Read, Actions: Read and write).");
+    if (antwort.status === 404) throw new Error("Nicht gefunden. Stimmt der Repo-Name, und hat der Token Zugriff auf dieses Repo?");
+    if (!antwort.ok) throw new Error("GitHub antwortet mit Fehler " + antwort.status + ".");
+    return antwort;
+  }
+  async function ladeDatei(name) {
+    const { repo } = zugang();
+    const a = await gh(`/repos/${repo}/contents/data/${name}?t=${Date.now()}`, { headers: { Accept: "application/vnd.github.raw+json" } });
+    return a.json();
+  }
+
+  // ---------------- Hilfen ----------------
+  const zahl = (x, st = 1) => (x == null || Number.isNaN(x) ? "–" : x.toFixed(st).replace(".", ","));
+  const isoTag = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+  const kurz = (iso) => { const [, m, t] = iso.split("-"); return `${Number(t)}.${Number(m)}.`; };
+  const WOCHENTAG = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+  const wt = (iso) => WOCHENTAG[new Date(iso + "T12:00:00").getDay()];
+  function tageListe(anzahl) {
+    const ende = bericht?.datum ? new Date(bericht.datum + "T12:00:00") : new Date();
+    const liste = [];
+    for (let i = anzahl - 1; i >= 0; i--) { const d = new Date(ende); d.setDate(d.getDate() - i); liste.push(isoTag(d)); }
+    return liste;
+  }
+  const feld = (liste, name) => liste.map((t) => { const v = verlauf[t]?.[name]; return typeof v === "number" ? v : null; });
+  function gleitend(werte, fenster) {
+    return werte.map((_, i) => {
+      const teil = werte.slice(Math.max(0, i - fenster + 1), i + 1).filter((v) => v != null);
+      return teil.length >= Math.min(4, fenster) ? teil.reduce((a, b) => a + b, 0) / teil.length : null;
+    });
+  }
+  function schnitt(werte) { const w = werte.filter((v) => v != null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; }
+  const FARBE = { gruen: "--good", gelb: "--warning", rot: "--critical" };
+  const BUCHSTABE = { gruen: "✓", gelb: "~", rot: "✕" };
+  const NAME = { gruen: "Grün", gelb: "Gelb", rot: "Rot" };
+
+  // ---------------- Heute ----------------
+  function zeigeHeute() {
+    const b = bericht;
+    const heute = isoTag(new Date());
+    $("kopf-datum").textContent = new Date().toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" });
+    if (!b) {
+      $("h-titel").textContent = "Noch kein Bericht";
+      $("h-empfehlung").textContent = "Tippe auf „Neu auswerten“, um den ersten Bericht zu erstellen.";
+      return;
+    }
+    const alt = b.datum !== heute;
+    const farbe = b.vollstaendig ? b.farbe : null;
+    const punkt = $("h-punkt");
+    punkt.style.background = farbe ? css(FARBE[farbe]) : css("--neutral");
+    punkt.textContent = farbe ? BUCHSTABE[farbe] : "?";
+    $("h-titel").textContent = farbe ? b.titel.replace(/^\S+\s/, "") : "Unvollständige Daten";
+    $("h-stand").textContent = (alt ? "Bericht von " + kurz(b.datum) + " · " : "") + "Stand " + b.erstellt.slice(11) + " Uhr";
+    $("h-empfehlung").textContent = farbe ? b.empfehlung : "Uhr synchronisieren (Garmin Connect öffnen) und neu auswerten.";
+    $("h-schlafen").textContent = b.schlafen.replace(/^Schlafen: /, "Heute Abend: ");
+    const g = $("h-gruende");
+    g.innerHTML = "";
+    const gruende = b.gruende || [];
+    const kopf = document.createElement("span");
+    kopf.className = "chip leer";
+    kopf.textContent = `${b.punkte} Punkte` + (gruende.length ? ":" : " · keine Auffälligkeit");
+    g.append(kopf);
+    for (const r of gruende) {
+      const c = document.createElement("span");
+      c.className = "chip";
+      c.textContent = `${r.regel} +${r.punkte}`;
+      g.append(c);
+    }
+    const bis = Math.round((new Date(b.wettkampf_datum + "T12:00:00") - new Date(heute + "T12:00:00")) / 86400000);
+    $("h-wk-name").textContent = b.wettkampf;
+    if (bis >= 0) {
+      $("h-wk-wochen").textContent = bis > 13 ? `${Math.floor(bis / 7)} Wochen` : `${bis} Tage`;
+      $("h-wk-tage").textContent = bis > 13 ? `(${bis} Tage)` : "";
+    }
+  }
+
+  // ---------------- Kacheln ----------------
+  function zeigeKacheln() {
+    const w = bericht?.werte || {};
+    const liste = tageListe(28);
+    const pulsBasis = w.ruhepuls_basis ?? schnitt(feld(liste, "ruhepuls").slice(0, -1));
+    const k = [
+      { name: "Schlaf", farbe: "--series-schlaf", wert: zahl(w.schlaf_h), einheit: "h",
+        vergleich: w.schlaf_7 != null ? `Ø 7 Tage ${zahl(w.schlaf_7)} h` : "" },
+      { name: "HRV", farbe: "--series-hrv", wert: zahl(w.hrv, 0), einheit: "ms",
+        vergleich: w.hrv_basis_tief != null ? `Basis ${zahl(w.hrv_basis_tief, 0)}–${zahl(w.hrv_basis_hoch, 0)}` : "" },
+      { name: "Body Battery", farbe: "--series-bb", wert: zahl(w.bb_max, 0), einheit: "max",
+        vergleich: "Gelb unter 70, Rot unter 50" },
+      { name: "Ruhepuls", farbe: "--series-puls", wert: zahl(w.ruhepuls, 0), einheit: "bpm",
+        vergleich: w.ruhepuls != null && pulsBasis != null ? `${w.ruhepuls - pulsBasis >= 0 ? "+" : "−"}${zahl(Math.abs(w.ruhepuls - pulsBasis), 0)} zum Schnitt` : "" },
+    ];
+    $("kacheln").innerHTML = k.map((x) => `
+      <div class="kachel">
+        <div class="name"><i style="background:var(${x.farbe})"></i>${x.name}</div>
+        <div class="wert">${x.wert}<small>${x.einheit}</small></div>
+        <div class="vergleich">${x.vergleich}</div>
+      </div>`).join("");
+  }
+
+  // ---------------- Ampel-Verlauf ----------------
+  function zeigeAmpelReihe() {
+    const liste = tageListe(14);
+    $("ampel-reihe").innerHTML = liste.map((t) => {
+      const a = verlauf[t]?.ampel;
+      const titel = a ? `${kurz(t)}: ${NAME[a]}, ${verlauf[t].punkte} Punkte` : `${kurz(t)}: kein Bericht`;
+      return `<div class="ampel-tag" title="${titel}" aria-label="${titel}">
+        <div class="p ${a ? "" : "leer"}" style="${a ? `background:var(${FARBE[a]})` : ""}">${a ? BUCHSTABE[a] : "·"}</div>
+        ${wt(t)}<br>${kurz(t)}</div>`;
+    }).join("");
+  }
+
+  // ---------------- Diagramme ----------------
+  function basisOptionen(einheit, extra = {}) {
+    return {
+      responsive: true, maintainAspectRatio: false, animation: false,
+      interaction: { mode: "index", intersect: false },
+      layout: { padding: { top: 4, right: 4 } },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: "#2b2b2e", borderColor: "#3a3a3e", borderWidth: 1, padding: 10,
+          titleColor: css("--text-primary"), bodyColor: css("--text-primary"), displayColors: true,
+          boxWidth: 8, boxHeight: 8, usePointStyle: true,
+          filter: (i) => i.raw != null && !i.dataset._versteckt,
+          callbacks: {
+            title: (i) => i.length ? `${wt(i[0].label)}, ${kurz(i[0].label)}` : "",
+            label: (i) => ` ${i.dataset.label}: ${zahl(i.raw, i.dataset._stellen ?? 0)} ${einheit}`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false }, border: { color: css("--grid") },
+          ticks: { color: css("--text-secondary"), maxRotation: 0, autoSkip: true, maxTicksLimit: 6, font: { size: 11 },
+            callback(v) { return kurz(this.getLabelForValue(v)); } },
+        },
+        y: {
+          grid: { color: css("--grid"), drawTicks: false }, border: { display: false },
+          ticks: { color: css("--text-secondary"), padding: 6, maxTicksLimit: 5, font: { size: 11 } },
+          ...extra,
+        },
+      },
+    };
+  }
+  const balken = (label, daten, farbe, stellen = 0) => ({
+    type: "bar", label, data: daten, backgroundColor: css(farbe), _stellen: stellen,
+    borderRadius: { topLeft: 4, topRight: 4 }, borderSkipped: "bottom",
+    maxBarThickness: 14, categoryPercentage: 0.85, barPercentage: 0.9, order: 2,
+  });
+  const linie = (label, daten, farbe, stellen = 0, extra = {}) => ({
+    type: "line", label, data: daten, borderColor: css(farbe), backgroundColor: css(farbe), _stellen: stellen,
+    borderWidth: 2, pointRadius: tage <= 28 ? 3 : 0, pointHoverRadius: 5, pointBorderWidth: 2,
+    pointBorderColor: css("--surface-1"), tension: 0.3, spanGaps: false, order: 1, ...extra,
+  });
+  const referenz = (label, wert, anzahl, stellen = 0) => ({
+    type: "line", label, data: Array(anzahl).fill(wert), borderColor: css("--ref"), borderWidth: 1.5,
+    borderDash: [4, 3], pointRadius: 0, pointHoverRadius: 0, order: 0, _stellen: stellen, _versteckt: true,
+  });
+
+  function zeichne(id, labels, datasets, optionen) {
+    if (charts[id]) charts[id].destroy();
+    charts[id] = new Chart($(id), { data: { labels, datasets }, options: optionen });
+  }
+
+  function zeigeCharts() {
+    const L = tageListe(tage);
+    const n = L.length;
+
+    const schlaf = feld(L, "schlaf_h");
+    zeichne("c-schlaf", L, [
+      balken("Schlaf", schlaf, "--series-schlaf", 1),
+      linie("7-Tage-Schnitt", gleitend(schlaf, 7), "--series-schnitt", 1, { pointRadius: 0 }),
+      referenz("Ziel", 7, n, 1),
+    ], basisOptionen("h", { suggestedMin: 0, suggestedMax: 9 }));
+    const s7 = schnitt(schlaf.slice(-7));
+    $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · 7 Tage <b>${zahl(s7)} h</b>`;
+
+    const hrv = feld(L, "hrv");
+    const tief = feld(L, "hrv_basis_tief"), hoch = feld(L, "hrv_basis_hoch");
+    const band = "rgba(160,160,170,0.28)";
+    zeichne("c-hrv", L, [
+      { type: "line", label: "Basis unten", data: tief, borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, fill: false, order: 3, _versteckt: true, spanGaps: true },
+      { type: "line", label: "Basis oben", data: hoch, borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, backgroundColor: band, fill: "-1", order: 3, _versteckt: true, spanGaps: true },
+      linie("HRV", hrv, "--series-hrv", 0),
+    ], basisOptionen("ms"));
+    $("k-hrv").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(hrv), 0)} ms</b>`;
+
+    const bb = feld(L, "bb_max");
+    zeichne("c-bb", L, [
+      balken("Body Battery max", bb, "--series-bb", 0),
+      referenz("Grenze Gelb", 70, n),
+    ], basisOptionen("", { min: 0, max: 100 }));
+    $("k-bb").innerHTML = `Ø <b>${zahl(schnitt(bb), 0)}</b>`;
+
+    const puls = feld(L, "ruhepuls");
+    const pulsAlle = feld(tageListe(tage + 28), "ruhepuls");
+    const pulsSchnitt = pulsAlle.map((_, i) => {
+      if (i < 28) return null;
+      const teil = pulsAlle.slice(i - 28, i).filter((v) => v != null);
+      return teil.length >= 7 ? teil.reduce((a, b) => a + b, 0) / teil.length : null;
+    }).slice(28);
+    zeichne("c-puls", L, [
+      linie("Ruhepuls", puls, "--series-puls", 0),
+      { ...linie("28-Tage-Schnitt", pulsSchnitt, "--ref", 1, { pointRadius: 0, borderDash: [4, 3], borderWidth: 1.5, tension: 0.2 }), _versteckt: false },
+    ], basisOptionen("bpm"));
+    $("k-puls").innerHTML = `Ø <b>${zahl(schnitt(puls), 0)} bpm</b>`;
+
+    const last = L.map((t) => (typeof verlauf[t]?.belastung === "number" ? verlauf[t].belastung : (verlauf[t] ? 0 : null)));
+    zeichne("c-last", L, [balken("Belastung", last, "--series-last", 0)], basisOptionen("", { beginAtZero: true }));
+    const w7 = bericht?.werte?.last_7, ws = bericht?.werte?.last_woche_schnitt;
+    $("k-last").innerHTML = w7 != null ? `7 Tage <b>${zahl(w7, 0)}</b> · Ø Woche <b>${zahl(ws, 0)}</b>` : "";
+
+    document.querySelectorAll(".zeitraum button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.tage) === tage)));
+  }
+
+  // ---------------- Einheiten und Tabelle ----------------
+  const SPORT = { running: "Laufen", trail_running: "Trail", treadmill_running: "Laufband", track_running: "Bahn",
+    cycling: "Rad", road_biking: "Rennrad", indoor_cycling: "Rad indoor", virtual_ride: "Rad virtuell", mountain_biking: "MTB",
+    lap_swimming: "Schwimmen", open_water_swimming: "Freiwasser", swimming: "Schwimmen", walking: "Gehen", hiking: "Wandern",
+    strength_training: "Kraft", multi_sport: "Multisport", triathlon: "Triathlon", yoga: "Yoga" };
+  const sportName = (text) => text.split(";").map((e) => { const t = e.trim(); const i = t.lastIndexOf(" ");
+    const art = i > 0 && /min$/.test(t) ? t.slice(0, t.lastIndexOf(" ", i - 1)) : t;
+    return t.replace(art, SPORT[art] || art.replace(/_/g, " ")); }).join(" · ");
+  function zeigeEinheiten() {
+    const liste = tageListe(14).reverse().filter((t) => verlauf[t]?.einheiten);
+    $("einheiten").innerHTML = liste.length ? liste.slice(0, 8).map((t) => `
+      <div class="einheit"><div>${sportName(verlauf[t].einheiten)}<div class="wann">${wt(t)}, ${kurz(t)}</div></div>
+      <div class="last">Last ${zahl(verlauf[t].belastung, 0)}</div></div>`).join("")
+      : `<div class="wann" style="color:var(--text-secondary)">Keine Einheiten in den letzten 14 Tagen.</div>`;
+  }
+  function zeigeTabelle() {
+    const L = tageListe(tage).reverse();
+    const sp = [["Tag", null], ["Ampel", "ampel"], ["Schlaf h", "schlaf_h", 1], ["HRV", "hrv", 0], ["BB max", "bb_max", 0], ["Puls", "ruhepuls", 0], ["Last", "belastung", 0]];
+    $("tabelle").innerHTML = `<tr>${sp.map((s) => `<th>${s[0]}</th>`).join("")}</tr>` + L.map((t) => {
+      const v = verlauf[t] || {};
+      return `<tr><td>${wt(t)} ${kurz(t)}</td>${sp.slice(1).map(([, f, st]) => `<td>${f === "ampel" ? (v.ampel ? NAME[v.ampel] : "–") : zahl(v[f], st)}</td>`).join("")}</tr>`;
+    }).join("");
+  }
+
+  function zeigeAlles() {
+    zeigeHeute(); zeigeKacheln(); zeigeAmpelReihe(); zeigeCharts(); zeigeEinheiten(); zeigeTabelle();
+    const anzahl = Object.keys(verlauf).length;
+    $("fuss").textContent = `${anzahl} Tage gespeichert · Daten: Garmin · Faustregeln, keine medizinische Aussage`;
+  }
+
+  // ---------------- Laden ----------------
+  async function laden() {
+    const { token } = zugang();
+    if (!token) { zeigeSetup(); return; }
+    $("laden").hidden = false;
+    try {
+      const [v, b] = await Promise.all([ladeDatei("verlauf.json"), ladeDatei("bericht.json").catch(() => null)]);
+      verlauf = v || {}; bericht = b;
+      speicher.set("cache", JSON.stringify({ verlauf, bericht }));
+      $("setup").hidden = true; $("app").hidden = false;
+      zeigeAlles();
+    } catch (e) {
+      const cache = speicher.get("cache");
+      if (cache) {
+        ({ verlauf, bericht } = JSON.parse(cache));
+        $("app").hidden = false; zeigeAlles();
+        $("neu-status").textContent = "Offline-Stand. " + e.message;
+      } else {
+        zeigeSetup(e.message);
+      }
+    } finally {
+      $("laden").hidden = true;
+    }
+  }
+
+  function zeigeSetup(fehler) {
+    const { token, repo } = zugang();
+    $("setup").hidden = false; $("app").hidden = !!(fehler && speicher.get("cache")) ? false : true;
+    $("laden").hidden = true;
+    $("in-repo").value = repo;
+    $("in-token").value = "";
+    $("in-token").placeholder = token ? "gespeichert – nur zum Ändern neu eintragen" : "github_pat_…";
+    $("btn-abmelden").hidden = !token;
+    $("setup-fehler").hidden = !fehler;
+    $("setup-fehler").textContent = fehler || "";
+  }
+
+  // ---------------- Neu auswerten ----------------
+  const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function neuAuswerten() {
+    const knopf = $("btn-neu"), status = $("neu-status");
+    const { repo } = zugang();
+    knopf.disabled = true;
+    const start = Date.now();
+    try {
+      status.textContent = "Starte Auswertung …";
+      await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: "main", inputs: { push: "false" } }),
+      });
+      let lauf = null;
+      while (Date.now() - start < 5 * 60000) {
+        await warte(4000);
+        const r = await (await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/runs?event=workflow_dispatch&per_page=3`)).json();
+        lauf = (r.workflow_runs || []).find((x) => new Date(x.created_at).getTime() >= start - 30000) || null;
+        const sek = Math.round((Date.now() - start) / 1000);
+        if (!lauf) { status.textContent = `Warte auf GitHub … ${sek} s`; continue; }
+        if (lauf.status !== "completed") { status.textContent = `Holt Garmin-Daten … ${sek} s`; continue; }
+        break;
+      }
+      if (!lauf || lauf.status !== "completed") throw new Error("Dauert ungewöhnlich lange. Später nochmal öffnen.");
+      if (lauf.conclusion !== "success") throw new Error("Auswertung fehlgeschlagen. Details unter Actions im Repo.");
+      status.textContent = "Lade neue Daten …";
+      await warte(2500);
+      await laden();
+      status.textContent = "Aktualisiert um " + new Date().toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      knopf.disabled = false;
+    }
+  }
+
+  // ---------------- Bedienung ----------------
+  $("btn-neu").addEventListener("click", neuAuswerten);
+  $("btn-einstellungen").addEventListener("click", () => { if ($("setup").hidden) zeigeSetup(); else if (zugang().token) $("setup").hidden = true; });
+  $("btn-speichern").addEventListener("click", () => {
+    const t = $("in-token").value.trim(), r = $("in-repo").value.trim();
+    if (r) speicher.set("gh_repo", r);
+    if (t) speicher.set("gh_token", t);
+    if (!zugang().token) { zeigeSetup("Bitte einen Token eintragen."); return; }
+    $("setup").hidden = true;
+    laden();
+  });
+  $("btn-abmelden").addEventListener("click", () => { speicher.del("gh_token"); speicher.del("cache"); $("app").hidden = true; zeigeSetup(); });
+  document.querySelectorAll(".zeitraum button").forEach((b) => b.addEventListener("click", () => {
+    tage = Number(b.dataset.tage); speicher.set("zeitraum", String(tage)); zeigeCharts(); zeigeTabelle();
+  }));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && zugang().token && !$("btn-neu").disabled) laden(); });
+
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  laden();
+})();
+</script>
+</body>
+</html>
