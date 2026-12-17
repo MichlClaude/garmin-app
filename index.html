@@ -18,6 +18,7 @@
     --bg: #0e0e10;
     --surface-1: #191919;
     --surface-2: #232325;
+    --surface-3: #2f2f33;
     --line: #2e2e31;
     --text-primary: #efefef;
     --text-secondary: #9c9c9c;
@@ -28,6 +29,9 @@
     --series-bb: #d28e05;
     --series-puls: #e24d8b;
     --series-last: #9887ef;
+    --sport-schwimmen: #338ced;
+    --sport-rad: #e76624;
+    --sport-lauf: #00a888;
     --ref: #8a8a8f;
     --good: #0aac23;
     --warning: #fbb315;
@@ -47,23 +51,40 @@
   .icon-btn svg { width: 20px; height: 20px; }
   .card { background: var(--surface-1); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
   .card h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); margin: 0 0 10px; }
+  .klein { font-size: 13px; color: var(--text-secondary); }
 
   /* Heute */
   .ampel { display: flex; align-items: center; gap: 12px; }
-  .ampel .punkt { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #111; font-size: 20px; }
-  .ampel .titel { font-size: 21px; font-weight: 700; line-height: 1.2; }
+  .ampel .punkt { width: 40px; height: 40px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 700; color: #111; font-size: 19px; }
+  .ampel .titel { font-size: 18px; font-weight: 700; line-height: 1.2; }
   .ampel .stand { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
-  .empfehlung { margin: 14px 0 6px; font-size: 17px; }
-  .schlafen { color: var(--text-secondary); font-size: 15px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .plan { margin-top: 14px; padding: 14px; background: var(--surface-2); border-radius: 14px; }
+  .plan-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .plan-titel { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; }
+  .plan-dauer { font-size: 17px; font-weight: 600; white-space: nowrap; }
+  .plan ol { margin: 10px 0 0; padding-left: 20px; }
+  .plan li { margin: 4px 0; font-size: 15px; }
+  .plan .klein { margin-top: 10px; }
+  .schlafen { color: var(--text-secondary); font-size: 15px; margin-top: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--text-primary); }
   .chip.leer { color: var(--text-secondary); }
-  .countdown { display: flex; justify-content: space-between; align-items: baseline; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-  .countdown .zahl { font-size: 22px; font-weight: 700; }
-  .countdown .text { color: var(--text-secondary); font-size: 14px; }
   .aktion { width: 100%; margin-top: 12px; background: var(--surface-2); border-radius: 14px; padding: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
   .aktion[disabled] { opacity: 0.6; }
   .aktion-status { text-align: center; color: var(--text-secondary); font-size: 13px; min-height: 18px; margin-top: 6px; }
+
+  /* Eingabe */
+  .seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .wahl { background: var(--surface-2); border: 1.5px solid transparent; border-radius: 12px; padding: 11px 4px; font-size: 14px; color: var(--text-secondary); }
+  .wahl[aria-pressed="true"] { background: var(--surface-3); border-color: var(--text-primary); color: var(--text-primary); font-weight: 600; }
+  .wahl[disabled] { opacity: 0.6; }
+  .marker { display: flex; flex-wrap: wrap; gap: 6px; }
+  .marker .wahl { padding: 9px 12px; border-radius: 999px; }
+  .zeile { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 8px; }
+  .zeile h2 { margin: 0; }
+  .tagwahl { display: flex; background: var(--surface-2); border-radius: 10px; padding: 2px; }
+  .tagwahl button { background: none; padding: 5px 12px; border-radius: 8px; font-size: 13px; color: var(--text-secondary); }
+  .tagwahl button[aria-pressed="true"] { background: var(--surface-3); color: var(--text-primary); font-weight: 600; }
 
   /* Kacheln */
   .kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
@@ -74,36 +95,54 @@
   .kachel .wert small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
   .kachel .vergleich { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
 
-  /* Zeitraum */
+  /* Fahrplan */
+  .wk-kopf { display: flex; justify-content: space-between; align-items: baseline; }
+  .wk-kopf .zahl { font-size: 22px; font-weight: 700; }
+  .fahrplan { position: relative; display: flex; gap: 2px; height: 10px; margin: 14px 0 6px; }
+  .fahrplan span { background: var(--surface-3); border-radius: 3px; }
+  .fahrplan span.durch { background: var(--neutral); }
+  .fahrplan .marke { position: absolute; top: -4px; width: 3px; height: 18px; border-radius: 2px; background: var(--text-primary); transform: translateX(-1px); }
+  .fp-namen { display: flex; gap: 2px; font-size: 11px; color: var(--text-secondary); }
+  .fp-namen span.aktiv { color: var(--text-primary); font-weight: 600; }
+
+  /* Kalender */
+  .kal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .kal .kopf { text-align: center; font-size: 11px; color: var(--text-secondary); padding-bottom: 2px; }
+  .kt { background: var(--surface-2); border: 1.5px solid transparent; border-radius: 10px; padding: 4px 0 5px; min-height: 62px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .kt.zukunft { opacity: 0.35; }
+  .kt.heute { border-color: var(--text-secondary); }
+  .kt.gewaehlt { border-color: var(--text-primary); }
+  .kt-nr { font-size: 11px; color: var(--text-secondary); }
+  .kt-amp { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #111; background: var(--surface-3); }
+  .kt-sp { display: flex; gap: 2px; height: 6px; }
+  .kt-sp i { width: 6px; height: 6px; border-radius: 50%; }
+  .kt-mk { font-size: 10px; line-height: 1; height: 10px; }
+  .kal-detail { margin-top: 10px; font-size: 14px; min-height: 20px; }
+  .legende { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-secondary); margin: 2px 0 8px; }
+  .legende span { display: inline-flex; align-items: center; gap: 5px; }
+  .legende i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+  .legende i.balken { width: 9px; height: 9px; border-radius: 2px; }
+  .legende i.kreis { width: 7px; height: 7px; border-radius: 50%; }
+  .legende i.strich { background: repeating-linear-gradient(90deg, var(--ref) 0 4px, transparent 4px 7px) !important; }
+  .legende i.band { height: 9px; border-radius: 2px; }
+
+  /* Zeitraum und Diagramme */
   .zeitraum { display: flex; background: var(--surface-1); border-radius: 12px; padding: 3px; margin: 4px 0 12px; }
   .zeitraum button { flex: 1; background: none; padding: 8px 0; border-radius: 9px; font-size: 14px; color: var(--text-secondary); }
   .zeitraum button[aria-pressed="true"] { background: var(--surface-2); color: var(--text-primary); font-weight: 600; }
-
   .chart-kopf { display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   .chart-kopf h2 { margin: 0; }
   .chart-kopf .kennzahl { font-size: 14px; color: var(--text-secondary); }
   .chart-kopf .kennzahl b { color: var(--text-primary); }
-  .legende { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-secondary); margin: 2px 0 8px; }
-  .legende span { display: inline-flex; align-items: center; gap: 5px; }
-  .legende i { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
-  .legende i.balken { width: 9px; height: 9px; border-radius: 2px; }
-  .legende i.strich { background: repeating-linear-gradient(90deg, var(--ref) 0 4px, transparent 4px 7px) !important; }
-  .legende i.band { height: 9px; border-radius: 2px; }
   .chart-box { position: relative; height: 190px; }
+  .chart-box.flach { height: 150px; }
 
-  /* Ampel-Verlauf */
-  .ampel-reihe { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-  .ampel-tag { text-align: center; font-size: 11px; color: var(--text-secondary); }
-  .ampel-tag .p { width: 28px; height: 28px; border-radius: 50%; margin: 0 auto 3px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #111; }
-  .ampel-tag .p.leer { background: var(--surface-2); color: var(--text-secondary); }
-  .ampel-legende { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
-
-  /* Einheiten */
-  .einheit { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
-  .einheit:first-of-type { border-top: 0; }
-  .einheit .wann { color: var(--text-secondary); font-size: 13px; }
-  .einheit .last { color: var(--text-secondary); white-space: nowrap; margin-left: 10px; }
-
+  /* Listen */
+  .reihe { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .reihe:first-of-type { border-top: 0; }
+  .reihe .wann { color: var(--text-secondary); font-size: 13px; }
+  .reihe .rechts { color: var(--text-secondary); white-space: nowrap; text-align: right; font-size: 14px; }
+  .reihe .rechts b { color: var(--text-primary); font-weight: 600; }
   details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; font-variant-numeric: tabular-nums; }
   th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
@@ -114,7 +153,6 @@
   .setup label { display: block; font-size: 14px; color: var(--text-secondary); margin: 12px 0 6px; }
   .setup input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-primary); border-radius: 12px; padding: 12px; font-size: 16px; }
   .setup .knopf { width: 100%; margin-top: 16px; background: var(--series-schlaf); color: #fff; border-radius: 14px; padding: 13px; font-weight: 600; }
-  .setup .hinweis { font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
   .setup .zweit { background: var(--surface-2); color: var(--text-primary); }
   .fehler { color: #ff8a8a; font-size: 14px; margin-top: 10px; }
   .leer-hinweis { color: var(--text-secondary); text-align: center; padding: 30px 10px; }
@@ -136,7 +174,7 @@
 <!-- Einrichtung -->
 <section class="card setup" id="setup" hidden>
   <h2>Einrichtung</h2>
-  <div>Die App liest deine Daten direkt aus deinem privaten GitHub-Repo. Dafür braucht sie einmal einen Zugangsschlüssel. Er bleibt nur auf diesem Gerät gespeichert.</div>
+  <div>Die App liest und speichert direkt in deinem privaten GitHub-Repo. Dafür braucht sie einmal einen Zugangsschlüssel. Er bleibt nur auf diesem Gerät gespeichert.</div>
   <label for="in-repo">Repo</label>
   <input id="in-repo" autocomplete="off" autocapitalize="off" spellcheck="false" value="MichlClaude/Garmin-Morgenbericht">
   <label for="in-token">GitHub-Token</label>
@@ -144,7 +182,7 @@
   <button class="knopf" id="btn-speichern">Speichern und laden</button>
   <button class="knopf zweit" id="btn-abmelden" hidden>Token von diesem Gerät löschen</button>
   <div class="fehler" id="setup-fehler" hidden></div>
-  <div class="hinweis">Token-Rechte: nur dieses Repo · Contents: Read-only · Actions: Read and write.</div>
+  <div class="klein" style="margin-top:10px">Token-Rechte: nur dieses Repo · Contents: Read and write · Actions: Read and write.</div>
 </section>
 
 <main id="app" hidden>
@@ -156,13 +194,13 @@
         <div class="stand" id="h-stand"></div>
       </div>
     </div>
-    <div class="empfehlung" id="h-empfehlung"></div>
+    <div class="plan">
+      <div class="plan-kopf"><div class="plan-titel" id="p-titel"></div><div class="plan-dauer" id="p-dauer"></div></div>
+      <ol id="p-ablauf"></ol>
+      <div class="klein" id="p-warum"></div>
+    </div>
     <div class="schlafen" id="h-schlafen"></div>
     <div class="chips" id="h-gruende"></div>
-    <div class="countdown">
-      <div class="text" id="h-wk-name"></div>
-      <div><span class="zahl" id="h-wk-wochen"></span> <span class="text" id="h-wk-tage"></span></div>
-    </div>
     <button class="aktion" id="btn-neu">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
       Neu auswerten
@@ -170,21 +208,60 @@
     <div class="aktion-status" id="neu-status" aria-live="polite"></div>
   </section>
 
+  <section class="card" id="eingabe">
+    <h2>Wie geht's dir heute?</h2>
+    <div class="seg" id="gefuehl"></div>
+    <div class="klein" style="margin-top:8px">Müde: nur locker. Erledigt (Augen brennen, Akku leer): Ruhetag.</div>
+    <button class="wahl" id="schwimmen" aria-pressed="false" style="width:100%;margin-top:12px">🏊 Heute gehe ich schwimmen</button>
+    <div class="zeile">
+      <h2>Besonderes</h2>
+      <div class="tagwahl" role="group" aria-label="Tag für Besonderes">
+        <button data-tag="0" aria-pressed="true">Heute</button><button data-tag="1" aria-pressed="false">Gestern</button>
+      </div>
+    </div>
+    <div class="marker" id="marker"></div>
+    <div class="aktion-status" id="notiz-status" aria-live="polite"></div>
+  </section>
+
   <div class="kacheln" id="kacheln"></div>
+
+  <section class="card" id="fahrplan-karte">
+    <div class="wk-kopf">
+      <h2 id="wk-name" style="margin:0;white-space:nowrap"></h2>
+      <div class="zahl" id="wk-wochen"></div>
+    </div>
+    <div class="fahrplan" id="fahrplan"></div>
+    <div class="fp-namen" id="fp-namen"></div>
+    <div class="klein" id="wk-tage" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <h2>Kalender</h2>
+    <div class="kal" id="kal"></div>
+    <div class="kal-detail" id="kal-detail"></div>
+    <div class="legende" style="margin-top:8px">
+      <span>✓ Grün</span><span>~ Gelb</span><span>✕ Rot</span>
+      <span><i class="kreis" style="background:var(--sport-schwimmen)"></i>Schwimmen</span>
+      <span><i class="kreis" style="background:var(--sport-rad)"></i>Rad</span>
+      <span><i class="kreis" style="background:var(--sport-lauf)"></i>Lauf</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Wochenumfang</h2><div class="kennzahl" id="k-woche"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--sport-schwimmen)"></i>Schwimmen</span>
+      <span><i class="balken" style="background:var(--sport-rad)"></i>Rad</span>
+      <span><i class="balken" style="background:var(--sport-lauf)"></i>Lauf</span>
+    </div>
+    <div class="chart-box"><canvas id="c-woche" role="img" aria-label="Trainingsstunden pro Woche nach Sportart"></canvas></div>
+  </section>
 
   <div class="zeitraum" role="group" aria-label="Zeitraum">
     <button data-tage="14" aria-pressed="false">2 Wochen</button>
     <button data-tage="28" aria-pressed="true">4 Wochen</button>
     <button data-tage="90" aria-pressed="false">3 Monate</button>
   </div>
-
-  <section class="card">
-    <h2>Ampel · letzte 14 Tage</h2>
-    <div class="ampel-reihe" id="ampel-reihe"></div>
-    <div class="ampel-legende">
-      <span>✓ Grün</span><span>~ Gelb</span><span>✕ Rot</span>
-    </div>
-  </section>
 
   <section class="card">
     <div class="chart-kopf"><h2>Schlaf</h2><div class="kennzahl" id="k-schlaf"></div></div>
@@ -231,9 +308,25 @@
     <div class="chart-box"><canvas id="c-last" role="img" aria-label="Trainingsbelastung pro Tag"></canvas></div>
   </section>
 
+  <section class="card" id="vo2-karte">
+    <div class="chart-kopf"><h2>VO2max · 3 Monate</h2><div class="kennzahl" id="k-vo2"></div></div>
+    <div class="chart-box flach"><canvas id="c-vo2" role="img" aria-label="VO2max der letzten drei Monate"></canvas></div>
+  </section>
+
+  <section class="card">
+    <h2>Was kostet mich was?</h2>
+    <div id="kosten"></div>
+    <div class="klein" style="margin-top:10px">Werte am Morgen danach, verglichen mit deinen übrigen Tagen. Das zeigt einen Zusammenhang, keinen Beweis.</div>
+  </section>
+
   <section class="card">
     <h2>Letzte Einheiten</h2>
     <div id="einheiten"></div>
+  </section>
+
+  <section class="card" id="werte-karte">
+    <h2>Deine Werte von Garmin</h2>
+    <div id="werte"></div>
   </section>
 
   <section class="card">
@@ -261,53 +354,89 @@
   };
   const API = "https://api.github.com";
   const WORKFLOW = "morgenbericht.yml";
+  const SCHLAF_ZIEL = 7;
   const $ = (id) => document.getElementById(id);
   const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  let verlauf = {}, bericht = null, tage = Number(speicher.get("zeitraum")) || 28;
+  const GEFUEHL = [["fit", "Fit"], ["normal", "Normal"], ["muede", "Müde"], ["erledigt", "Erledigt"]];
+  const MARKER = [["alkohol", "🍺", "Alkohol"], ["spaet_essen", "🍔", "Spät gegessen"], ["stau", "🚗", "Stau / Stress"],
+    ["spaet_weg", "🎉", "Spät unterwegs"], ["krank", "🤒", "Krank"]];
+  const MARKER_ZEICHEN = Object.fromEntries(MARKER.map(([k, z]) => [k, z]));
+  const MARKER_NAME = Object.fromEntries(MARKER.map(([k, , n]) => [k, n]));
+  const GEFUEHL_NAME = Object.fromEntries(GEFUEHL);
+  const FARBE = { gruen: "--good", gelb: "--warning", rot: "--critical" };
+  const BUCHSTABE = { gruen: "✓", gelb: "~", rot: "✕" };
+  const NAME = { gruen: "Grün", gelb: "Gelb", rot: "Rot" };
+  const SPORT = { running: "Laufen", trail_running: "Trail", treadmill_running: "Laufband", track_running: "Bahn",
+    cycling: "Rad", road_biking: "Rennrad", indoor_cycling: "Rad indoor", virtual_ride: "Rad virtuell", mountain_biking: "MTB",
+    gravel_cycling: "Gravel", lap_swimming: "Schwimmen", open_water_swimming: "Freiwasser", swimming: "Schwimmen",
+    walking: "Gehen", hiking: "Wandern", strength_training: "Kraft", multi_sport: "Multisport", yoga: "Yoga" };
+  const GRUPPEN = ["schwimmen", "rad", "lauf"];
+  const GRUPPE_NAME = { schwimmen: "Schwimmen", rad: "Rad", lauf: "Lauf" };
+
+  let verlauf = {}, bericht = null, profil = {}, notizen = {};
+  let tage = Number(speicher.get("zeitraum")) || 28;
+  let notizTag = 0, kalTag = null, speicherTimer = null, speichert = false, neuNoetig = false, laeuft = false;
+  const geaendert = new Set();
   const charts = {};
 
   // ---------------- GitHub ----------------
   function zugang() {
     return { token: speicher.get("gh_token"), repo: speicher.get("gh_repo") || "MichlClaude/Garmin-Morgenbericht" };
   }
-  async function gh(pfad, optionen = {}) {
-    const { token } = zugang();
+  async function gh(pfad, optionen = {}, erlaubt = []) {
     const antwort = await fetch(API + pfad, {
       cache: "no-store",
       ...optionen,
       headers: {
-        Authorization: "Bearer " + token,
+        Authorization: "Bearer " + zugang().token,
         "X-GitHub-Api-Version": "2022-11-28",
         Accept: "application/vnd.github+json",
         ...(optionen.headers || {}),
       },
     });
+    if (antwort.ok || erlaubt.includes(antwort.status)) return antwort;
     if (antwort.status === 401) throw new Error("Token ungültig oder abgelaufen. Bitte unter Einstellungen neu eintragen.");
-    if (antwort.status === 403) throw new Error("Token hat zu wenig Rechte (Contents: Read, Actions: Read and write).");
+    if (antwort.status === 403) throw new Error(optionen.method === "PUT"
+      ? "Speichern nicht erlaubt: Der Token braucht das Recht „Contents: Read and write“."
+      : "Token hat zu wenig Rechte (Contents und Actions).");
     if (antwort.status === 404) throw new Error("Nicht gefunden. Stimmt der Repo-Name, und hat der Token Zugriff auf dieses Repo?");
-    if (!antwort.ok) throw new Error("GitHub antwortet mit Fehler " + antwort.status + ".");
-    return antwort;
+    throw new Error("GitHub antwortet mit Fehler " + antwort.status + ".");
   }
-  async function ladeDatei(name) {
-    const { repo } = zugang();
-    const a = await gh(`/repos/${repo}/contents/data/${name}?t=${Date.now()}`, { headers: { Accept: "application/vnd.github.raw+json" } });
-    return a.json();
+  async function ladeDatei(name, pflicht = true) {
+    const a = await gh(`/repos/${zugang().repo}/contents/data/${name}?t=${Date.now()}`,
+      { headers: { Accept: "application/vnd.github.raw+json" } }, pflicht ? [] : [404]);
+    return a.status === 404 ? null : a.json();
+  }
+  const b64 = (text) => { let bin = ""; new TextEncoder().encode(text).forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
+  const unb64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, "")), (c) => c.charCodeAt(0)));
+  async function ladeNotizenRoh() {
+    const a = await gh(`/repos/${zugang().repo}/contents/data/notizen.json?t=${Date.now()}`, {}, [404]);
+    if (a.status === 404) return { obj: {}, sha: null };
+    const j = await a.json();
+    let obj = {};
+    try { obj = JSON.parse(unb64(j.content)) || {}; } catch { obj = {}; }
+    return { obj, sha: j.sha };
   }
 
   // ---------------- Hilfen ----------------
   const zahl = (x, st = 1) => (x == null || Number.isNaN(x) ? "–" : x.toFixed(st).replace(".", ","));
-  const isoTag = (d) => { const z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); };
+  const mitVorzeichen = (x, st = 0) => (x == null ? "–" : (x >= 0 ? "+" : "−") + zahl(Math.abs(x), st));
+  const isoTag = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const heuteIso = () => isoTag(new Date());
+  const plusTage = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoTag(d); };
   const kurz = (iso) => { const [, m, t] = iso.split("-"); return `${Number(t)}.${Number(m)}.`; };
   const WOCHENTAG = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
   const wt = (iso) => WOCHENTAG[new Date(iso + "T12:00:00").getDay()];
+  const montagVon = (iso) => plusTage(iso, -((new Date(iso + "T12:00:00").getDay() + 6) % 7));
+  const dauer = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, "0")}` : `${Math.round(min)} min`);
   function tageListe(anzahl) {
-    const ende = bericht?.datum ? new Date(bericht.datum + "T12:00:00") : new Date();
-    const liste = [];
-    for (let i = anzahl - 1; i >= 0; i--) { const d = new Date(ende); d.setDate(d.getDate() - i); liste.push(isoTag(d)); }
-    return liste;
+    const ende = bericht?.datum || heuteIso();
+    return Array.from({ length: anzahl }, (_, i) => plusTage(ende, i - anzahl + 1));
   }
-  const feld = (liste, name) => liste.map((t) => { const v = verlauf[t]?.[name]; return typeof v === "number" ? v : null; });
+  const num = (t, name) => { const v = verlauf[t]?.[name]; return typeof v === "number" ? v : null; };
+  const feld = (liste, name) => liste.map((t) => num(t, name));
   function gleitend(werte, fenster) {
     return werte.map((_, i) => {
       const teil = werte.slice(Math.max(0, i - fenster + 1), i + 1).filter((v) => v != null);
@@ -315,29 +444,52 @@
     });
   }
   function schnitt(werte) { const w = werte.filter((v) => v != null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; }
-  const FARBE = { gruen: "--good", gelb: "--warning", rot: "--critical" };
-  const BUCHSTABE = { gruen: "✓", gelb: "~", rot: "✕" };
-  const NAME = { gruen: "Grün", gelb: "Gelb", rot: "Rot" };
+  const sportName = (art) => SPORT[art] || String(art || "Einheit").replace(/_/g, " ");
+  const einheitenVon = (t) => verlauf[t]?.akt || [];
+  function notizText(t) {
+    const n = notizen[t];
+    if (!n) return "";
+    const teile = [];
+    if (n.gefuehl) teile.push("Gefühl: " + GEFUEHL_NAME[n.gefuehl]);
+    for (const m of n.tags || []) teile.push(`${MARKER_ZEICHEN[m] || ""} ${MARKER_NAME[m] || m}`.trim());
+    if (n.schwimmen) teile.push("🏊 Schwimmen");
+    return teile.join(" · ");
+  }
 
   // ---------------- Heute ----------------
   function zeigeHeute() {
     const b = bericht;
-    const heute = isoTag(new Date());
+    const heute = heuteIso();
     $("kopf-datum").textContent = new Date().toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" });
+    const liste = (zeilen) => { $("p-ablauf").innerHTML = zeilen.map((z) => `<li>${esc(z)}</li>`).join(""); };
     if (!b) {
+      $("h-punkt").style.background = css("--neutral"); $("h-punkt").textContent = "?";
       $("h-titel").textContent = "Noch kein Bericht";
-      $("h-empfehlung").textContent = "Tippe auf „Neu auswerten“, um den ersten Bericht zu erstellen.";
+      $("p-titel").textContent = "Erster Start"; $("p-dauer").textContent = "";
+      liste(["Tippe auf „Neu auswerten“, um den ersten Bericht zu erstellen."]);
       return;
     }
-    const alt = b.datum !== heute;
     const farbe = b.vollstaendig ? b.farbe : null;
     const punkt = $("h-punkt");
     punkt.style.background = farbe ? css(FARBE[farbe]) : css("--neutral");
     punkt.textContent = farbe ? BUCHSTABE[farbe] : "?";
-    $("h-titel").textContent = farbe ? b.titel.replace(/^\S+\s/, "") : "Unvollständige Daten";
-    $("h-stand").textContent = (alt ? "Bericht von " + kurz(b.datum) + " · " : "") + "Stand " + b.erstellt.slice(11) + " Uhr";
-    $("h-empfehlung").textContent = farbe ? b.empfehlung : "Uhr synchronisieren (Garmin Connect öffnen) und neu auswerten.";
-    $("h-schlafen").textContent = b.schlafen.replace(/^Schlafen: /, "Heute Abend: ");
+    $("h-titel").textContent = farbe ? "Ampel " + NAME[farbe] : "Unvollständige Daten";
+    $("h-stand").textContent = (b.datum !== heute ? "Bericht von " + kurz(b.datum) + " · " : "") + "Stand " + b.erstellt.slice(11) + " Uhr";
+    const plan = b.plan;
+    if (!farbe) {
+      $("p-titel").textContent = "Noch keine Empfehlung"; $("p-dauer").textContent = "";
+      liste(["Garmin Connect öffnen, damit die Uhr synchronisiert.", "Danach auf „Neu auswerten“ tippen."]);
+      $("p-warum").textContent = "";
+    } else if (plan) {
+      $("p-titel").textContent = plan.titel;
+      $("p-dauer").textContent = plan.dauer_min ? plan.dauer_min + " min" : "";
+      liste(plan.ablauf || []);
+      $("p-warum").textContent = plan.warum?.length ? "Warum: " + plan.warum.join(" · ") : "";
+    } else {
+      $("p-titel").textContent = "Empfehlung"; $("p-dauer").textContent = "";
+      liste([b.empfehlung || ""]); $("p-warum").textContent = "";
+    }
+    $("h-schlafen").textContent = (b.schlafen || "").replace(/^Schlafen: /, "Heute Abend: ");
     const g = $("h-gruende");
     g.innerHTML = "";
     const gruende = b.gruende || [];
@@ -351,28 +503,107 @@
       c.textContent = `${r.regel} +${r.punkte}`;
       g.append(c);
     }
-    const bis = Math.round((new Date(b.wettkampf_datum + "T12:00:00") - new Date(heute + "T12:00:00")) / 86400000);
-    $("h-wk-name").textContent = b.wettkampf;
-    if (bis >= 0) {
-      $("h-wk-wochen").textContent = bis > 13 ? `${Math.floor(bis / 7)} Wochen` : `${bis} Tage`;
-      $("h-wk-tage").textContent = bis > 13 ? `(${bis} Tage)` : "";
+  }
+
+  // ---------------- Eingabe: Gefühl und Besonderes ----------------
+  function baueEingabe() {
+    $("gefuehl").innerHTML = GEFUEHL.map(([k, n]) => `<button class="wahl" data-gefuehl="${k}" aria-pressed="false">${n}</button>`).join("");
+    $("marker").innerHTML = MARKER.map(([k, z, n]) => `<button class="wahl" data-marker="${k}" aria-pressed="false">${z} ${n}</button>`).join("");
+    $("gefuehl").addEventListener("click", (e) => {
+      const k = e.target.closest("[data-gefuehl]")?.dataset.gefuehl;
+      if (k) aendereNotiz(heuteIso(), (n) => { if (n.gefuehl === k) delete n.gefuehl; else n.gefuehl = k; }, true);
+    });
+    $("schwimmen").addEventListener("click", () => aendereNotiz(heuteIso(), (n) => { n.schwimmen = !n.schwimmen; }, true));
+    $("marker").addEventListener("click", (e) => {
+      const k = e.target.closest("[data-marker]")?.dataset.marker;
+      if (!k) return;
+      const t = plusTage(heuteIso(), -notizTag);
+      aendereNotiz(t, (n) => { n.tags = n.tags.includes(k) ? n.tags.filter((x) => x !== k) : [...n.tags, k]; }, k === "krank" && notizTag === 0);
+    });
+    document.querySelectorAll(".tagwahl button").forEach((b) => b.addEventListener("click", () => { notizTag = Number(b.dataset.tag); zeigeEingabe(); }));
+  }
+  function zeigeEingabe() {
+    const heute = notizen[heuteIso()] || {};
+    const markerTag = notizen[plusTage(heuteIso(), -notizTag)] || {};
+    document.querySelectorAll("[data-gefuehl]").forEach((b) => b.setAttribute("aria-pressed", String(heute.gefuehl === b.dataset.gefuehl)));
+    $("schwimmen").setAttribute("aria-pressed", String(!!heute.schwimmen));
+    document.querySelectorAll("[data-marker]").forEach((b) => b.setAttribute("aria-pressed", String((markerTag.tags || []).includes(b.dataset.marker))));
+    document.querySelectorAll(".tagwahl button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.tag) === notizTag)));
+    document.querySelectorAll("#eingabe .wahl").forEach((b) => { b.disabled = speichert; });
+  }
+  function bereinige(n) {
+    if (!n) return null;
+    const sauber = {};
+    if (n.gefuehl) sauber.gefuehl = n.gefuehl;
+    if (n.tags?.length) sauber.tags = n.tags;
+    if (n.schwimmen) sauber.schwimmen = true;
+    return Object.keys(sauber).length ? sauber : null;
+  }
+  function aendereNotiz(t, aendern, wirktAufHeute) {
+    if (speichert) return;
+    const n = { ...(notizen[t] || {}) };
+    n.tags = [...(n.tags || [])];
+    aendern(n);
+    notizen[t] = n;
+    geaendert.add(t);
+    if (wirktAufHeute) neuNoetig = true;
+    zeigeEingabe(); zeigeKalender(); zeigeKosten();
+    $("notiz-status").textContent = "…";
+    clearTimeout(speicherTimer);
+    speicherTimer = setTimeout(speichereNotizen, 1200);
+  }
+  async function speichereNotizen() {
+    if (!geaendert.size || speichert) return;
+    const status = $("notiz-status");
+    speichert = true; zeigeEingabe();
+    status.textContent = "Speichere …";
+    try {
+      let ok = false;
+      for (let versuch = 0; versuch < 3 && !ok; versuch++) {
+        const fern = await ladeNotizenRoh();
+        const neu = { ...fern.obj };
+        for (const t of geaendert) { const n = bereinige(notizen[t]); if (n) neu[t] = n; else delete neu[t]; }
+        const r = await gh(`/repos/${zugang().repo}/contents/data/notizen.json`, {
+          method: "PUT", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: "Notiz aus der App", branch: "main", content: b64(JSON.stringify(neu, null, 1) + "\n"), ...(fern.sha ? { sha: fern.sha } : {}) }),
+        }, [409, 422]);
+        if (r.ok) { ok = true; notizen = neu; }
+      }
+      if (!ok) throw new Error("Speichern hat nicht geklappt. Bitte nochmal antippen.");
+      geaendert.clear();
+      merkeCache();
+      status.textContent = "Gespeichert";
+      if (neuNoetig) { neuNoetig = false; neuAuswerten(true); }
+    } catch (e) {
+      status.textContent = e.message;
+    } finally {
+      speichert = false; zeigeEingabe();
     }
   }
 
   // ---------------- Kacheln ----------------
+  function vo2Reihe(liste) { return liste.map((t) => num(t, "vo2max")); }
   function zeigeKacheln() {
     const w = bericht?.werte || {};
-    const liste = tageListe(28);
-    const pulsBasis = w.ruhepuls_basis ?? schnitt(feld(liste, "ruhepuls").slice(0, -1));
+    const pulsBasis = w.ruhepuls_basis ?? schnitt(feld(tageListe(28), "ruhepuls").slice(0, -1));
+    const n14 = feld(tageListe(14), "schlaf_h").filter((v) => v != null);
+    const konto = n14.length ? n14.reduce((a, v) => a + (v - SCHLAF_ZIEL), 0) : null;
+    const L90 = tageListe(90), vo2 = vo2Reihe(L90);
+    const letzte = [...vo2].reverse().find((v) => v != null) ?? profil.vo2max_lauf ?? null;
+    const frueher = [...vo2.slice(0, 62)].reverse().find((v) => v != null) ?? null;
     const k = [
       { name: "Schlaf", farbe: "--series-schlaf", wert: zahl(w.schlaf_h), einheit: "h",
         vergleich: w.schlaf_7 != null ? `Ø 7 Tage ${zahl(w.schlaf_7)} h` : "" },
+      { name: "Schlafkonto 14 Tage", farbe: "--series-schnitt", wert: konto == null ? "–" : mitVorzeichen(konto, 1), einheit: "h",
+        vergleich: `gegenüber ${SCHLAF_ZIEL} h pro Nacht` },
       { name: "HRV", farbe: "--series-hrv", wert: zahl(w.hrv, 0), einheit: "ms",
         vergleich: w.hrv_basis_tief != null ? `Basis ${zahl(w.hrv_basis_tief, 0)}–${zahl(w.hrv_basis_hoch, 0)}` : "" },
+      { name: "Ruhepuls", farbe: "--series-puls", wert: zahl(w.ruhepuls, 0), einheit: "bpm",
+        vergleich: w.ruhepuls != null && pulsBasis != null ? `${mitVorzeichen(w.ruhepuls - pulsBasis)} zum Schnitt` : "" },
       { name: "Body Battery", farbe: "--series-bb", wert: zahl(w.bb_max, 0), einheit: "max",
         vergleich: "Gelb unter 70, Rot unter 50" },
-      { name: "Ruhepuls", farbe: "--series-puls", wert: zahl(w.ruhepuls, 0), einheit: "bpm",
-        vergleich: w.ruhepuls != null && pulsBasis != null ? `${w.ruhepuls - pulsBasis >= 0 ? "+" : "−"}${zahl(Math.abs(w.ruhepuls - pulsBasis), 0)} zum Schnitt` : "" },
+      { name: "VO2max", farbe: "--series-last", wert: zahl(letzte, 0), einheit: "",
+        vergleich: letzte != null && frueher != null ? `${mitVorzeichen(letzte - frueher)} in 4 Wochen` : "aus deinen Läufen" },
     ];
     $("kacheln").innerHTML = k.map((x) => `
       <div class="kachel">
@@ -382,34 +613,94 @@
       </div>`).join("");
   }
 
-  // ---------------- Ampel-Verlauf ----------------
-  function zeigeAmpelReihe() {
-    const liste = tageListe(14);
-    $("ampel-reihe").innerHTML = liste.map((t) => {
-      const a = verlauf[t]?.ampel;
-      const titel = a ? `${kurz(t)}: ${NAME[a]}, ${verlauf[t].punkte} Punkte` : `${kurz(t)}: kein Bericht`;
-      return `<div class="ampel-tag" title="${titel}" aria-label="${titel}">
-        <div class="p ${a ? "" : "leer"}" style="${a ? `background:var(${FARBE[a]})` : ""}">${a ? BUCHSTABE[a] : "·"}</div>
-        ${wt(t)}<br>${kurz(t)}</div>`;
-    }).join("");
+  // ---------------- Fahrplan bis zum Wettkampf ----------------
+  function zeigeFahrplan() {
+    const b = bericht;
+    $("fahrplan-karte").hidden = !b?.wettkampf_datum;
+    if (!b?.wettkampf_datum) return;
+    const bis = Math.round((new Date(b.wettkampf_datum + "T12:00:00") - new Date(heuteIso() + "T12:00:00")) / 86400000);
+    $("wk-name").textContent = b.wettkampf;
+    $("wk-wochen").textContent = bis > 13 ? `${Math.floor(bis / 7)} Wochen` : bis >= 0 ? `${bis} Tage` : "geschafft";
+    $("wk-tage").textContent = bis >= 0 ? `Noch ${bis} Tage · Woche ${Math.min(26, Math.floor(Math.max(0, 182 - bis) / 7) + 1)} von 26` : "";
+    const gesamt = 182, vorbei = Math.min(gesamt, Math.max(0, gesamt - bis));
+    const phasen = [["Grundlage", gesamt - 118], ["Aufbau", 118 - 27], ["Taper", 27]];
+    let start = 0;
+    const teile = phasen.map(([name, laenge]) => { const p = { name, start, laenge, aktiv: vorbei >= start && vorbei < start + laenge }; start += laenge; return p; });
+    if (vorbei >= gesamt) teile[2].aktiv = true;
+    $("fahrplan").innerHTML = teile.map((p) => `<span style="flex:${p.laenge}" class="${vorbei >= p.start + p.laenge ? "durch" : ""}"></span>`).join("")
+      + `<div class="marke" style="left:${(vorbei / gesamt * 100).toFixed(1)}%"></div>`;
+    $("fp-namen").innerHTML = teile.map((p) => `<span style="flex:${p.laenge}" class="${p.aktiv ? "aktiv" : ""}">${p.name}</span>`).join("");
+  }
+
+  // ---------------- Kalender ----------------
+  function zeigeKalender() {
+    const heute = heuteIso();
+    const start = plusTage(montagVon(heute), -28);
+    const zellen = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((n) => `<div class="kopf">${n}</div>`);
+    for (let i = 0; i < 35; i++) {
+      const t = plusTage(start, i), v = verlauf[t] || {}, n = notizen[t] || {};
+      const gruppen = GRUPPEN.filter((g) => einheitenVon(t).some((a) => a.gruppe === g));
+      const klassen = ["kt", t > heute ? "zukunft" : "", t === heute ? "heute" : "", t === kalTag ? "gewaehlt" : ""].join(" ");
+      zellen.push(`<button class="${klassen}" data-kal="${t}" aria-label="${wt(t)} ${kurz(t)}">
+        <span class="kt-nr">${Number(t.slice(8))}</span>
+        <span class="kt-amp" style="${v.ampel ? `background:var(${FARBE[v.ampel]})` : ""}">${v.ampel ? BUCHSTABE[v.ampel] : ""}</span>
+        <span class="kt-sp">${gruppen.map((g) => `<i style="background:var(--sport-${g})"></i>`).join("")}</span>
+        <span class="kt-mk">${(n.tags || []).slice(0, 2).map((m) => MARKER_ZEICHEN[m] || "").join("")}</span>
+      </button>`);
+    }
+    $("kal").innerHTML = zellen.join("");
+    zeigeKalenderDetail();
+  }
+  function zeigeKalenderDetail() {
+    const t = kalTag;
+    if (!t) { $("kal-detail").innerHTML = `<span class="klein">Tag antippen für Details.</span>`; return; }
+    const v = verlauf[t] || {};
+    const teile = [];
+    if (v.ampel) teile.push(`${NAME[v.ampel]} (${v.punkte} Punkte)`);
+    if (v.schlaf_h != null) teile.push(`Schlaf ${zahl(v.schlaf_h)} h`);
+    if (v.hrv != null) teile.push(`HRV ${zahl(v.hrv, 0)}`);
+    if (v.ruhepuls != null) teile.push(`Ruhepuls ${zahl(v.ruhepuls, 0)}`);
+    for (const a of einheitenVon(t)) teile.push(`${sportName(a.art)} ${a.min ?? "?"} min`);
+    const notiz = notizText(t);
+    if (notiz) teile.push(notiz);
+    $("kal-detail").innerHTML = `<b>${wt(t)}, ${kurz(t)}</b> <span class="klein">${esc(teile.join(" · ") || "keine Daten")}</span>`;
   }
 
   // ---------------- Diagramme ----------------
-  function basisOptionen(einheit, extra = {}) {
+  const markerPlugin = {
+    id: "marker",
+    afterDatasetsDraw(chart) {
+      if (!chart.options.plugins.marker?.an) return;
+      const { ctx, chartArea, scales: { x } } = chart;
+      ctx.save();
+      ctx.textAlign = "center"; ctx.textBaseline = "top"; ctx.font = "10px sans-serif"; ctx.fillStyle = css("--text-secondary");
+      chart.data.labels.forEach((t, i) => {
+        const marker = notizen[t]?.tags || [];
+        if (!marker.length) return;
+        const px = x.getPixelForValue(i);
+        if (chart.data.labels.length <= 28) ctx.fillText(MARKER_ZEICHEN[marker[0]] || "•", px, chartArea.top - 2);
+        else { ctx.beginPath(); ctx.arc(px, chartArea.top + 3, 2, 0, Math.PI * 2); ctx.fill(); }
+      });
+      ctx.restore();
+    },
+  };
+  function basisOptionen(einheit, y = {}, { notiz = true, titel = null, x = {} } = {}) {
     return {
       responsive: true, maintainAspectRatio: false, animation: false,
       interaction: { mode: "index", intersect: false },
-      layout: { padding: { top: 4, right: 4 } },
+      layout: { padding: { top: notiz ? 12 : 4, right: 4 } },
       plugins: {
         legend: { display: false },
+        marker: { an: notiz },
         tooltip: {
           backgroundColor: "#2b2b2e", borderColor: "#3a3a3e", borderWidth: 1, padding: 10,
-          titleColor: css("--text-primary"), bodyColor: css("--text-primary"), displayColors: true,
-          boxWidth: 8, boxHeight: 8, usePointStyle: true,
+          titleColor: css("--text-primary"), bodyColor: css("--text-primary"), footerColor: css("--text-secondary"),
+          footerFont: { weight: "normal" }, displayColors: true, boxWidth: 8, boxHeight: 8, usePointStyle: true,
           filter: (i) => i.raw != null && !i.dataset._versteckt,
           callbacks: {
-            title: (i) => i.length ? `${wt(i[0].label)}, ${kurz(i[0].label)}` : "",
-            label: (i) => ` ${i.dataset.label}: ${zahl(i.raw, i.dataset._stellen ?? 0)} ${einheit}`,
+            title: (i) => (i.length ? (titel ? titel(i[0].label) : `${wt(i[0].label)}, ${kurz(i[0].label)}`) : ""),
+            label: (i) => ` ${i.dataset.label}: ${i.dataset._text ? i.dataset._text(i.raw) : zahl(i.raw, i.dataset._stellen ?? 0) + " " + einheit}`,
+            footer: (i) => (notiz && i.length ? notizText(i[0].label) : ""),
           },
         },
       },
@@ -418,11 +709,12 @@
           grid: { display: false }, border: { color: css("--grid") },
           ticks: { color: css("--text-secondary"), maxRotation: 0, autoSkip: true, maxTicksLimit: 6, font: { size: 11 },
             callback(v) { return kurz(this.getLabelForValue(v)); } },
+          ...x,
         },
         y: {
           grid: { color: css("--grid"), drawTicks: false }, border: { display: false },
           ticks: { color: css("--text-secondary"), padding: 6, maxTicksLimit: 5, font: { size: 11 } },
-          ...extra,
+          ...y,
         },
       },
     };
@@ -434,17 +726,16 @@
   });
   const linie = (label, daten, farbe, stellen = 0, extra = {}) => ({
     type: "line", label, data: daten, borderColor: css(farbe), backgroundColor: css(farbe), _stellen: stellen,
-    borderWidth: 2, pointRadius: tage <= 28 ? 3 : 0, pointHoverRadius: 5, pointBorderWidth: 2,
+    borderWidth: 2, pointRadius: daten.length <= 28 ? 3 : 0, pointHoverRadius: 5, pointBorderWidth: 2,
     pointBorderColor: css("--surface-1"), tension: 0.3, spanGaps: false, order: 1, ...extra,
   });
-  const referenz = (label, wert, anzahl, stellen = 0) => ({
+  const referenz = (label, wert, anzahl) => ({
     type: "line", label, data: Array(anzahl).fill(wert), borderColor: css("--ref"), borderWidth: 1.5,
-    borderDash: [4, 3], pointRadius: 0, pointHoverRadius: 0, order: 0, _stellen: stellen, _versteckt: true,
+    borderDash: [4, 3], pointRadius: 0, pointHoverRadius: 0, order: 0, _versteckt: true,
   });
-
   function zeichne(id, labels, datasets, optionen) {
     if (charts[id]) charts[id].destroy();
-    charts[id] = new Chart($(id), { data: { labels, datasets }, options: optionen });
+    charts[id] = new Chart($(id), { data: { labels, datasets }, options: optionen, plugins: [markerPlugin] });
   }
 
   function zeigeCharts() {
@@ -455,26 +746,21 @@
     zeichne("c-schlaf", L, [
       balken("Schlaf", schlaf, "--series-schlaf", 1),
       linie("7-Tage-Schnitt", gleitend(schlaf, 7), "--series-schnitt", 1, { pointRadius: 0 }),
-      referenz("Ziel", 7, n, 1),
+      referenz("Ziel", SCHLAF_ZIEL, n),
     ], basisOptionen("h", { suggestedMin: 0, suggestedMax: 9 }));
-    const s7 = schnitt(schlaf.slice(-7));
-    $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · 7 Tage <b>${zahl(s7)} h</b>`;
+    $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · 7 Tage <b>${zahl(schnitt(schlaf.slice(-7)))} h</b>`;
 
     const hrv = feld(L, "hrv");
-    const tief = feld(L, "hrv_basis_tief"), hoch = feld(L, "hrv_basis_hoch");
     const band = "rgba(160,160,170,0.28)";
     zeichne("c-hrv", L, [
-      { type: "line", label: "Basis unten", data: tief, borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, fill: false, order: 3, _versteckt: true, spanGaps: true },
-      { type: "line", label: "Basis oben", data: hoch, borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, backgroundColor: band, fill: "-1", order: 3, _versteckt: true, spanGaps: true },
+      { type: "line", label: "Basis unten", data: feld(L, "hrv_basis_tief"), borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, fill: false, order: 3, _versteckt: true, spanGaps: true },
+      { type: "line", label: "Basis oben", data: feld(L, "hrv_basis_hoch"), borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, backgroundColor: band, fill: "-1", order: 3, _versteckt: true, spanGaps: true },
       linie("HRV", hrv, "--series-hrv", 0),
     ], basisOptionen("ms"));
     $("k-hrv").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(hrv), 0)} ms</b>`;
 
     const bb = feld(L, "bb_max");
-    zeichne("c-bb", L, [
-      balken("Body Battery max", bb, "--series-bb", 0),
-      referenz("Grenze Gelb", 70, n),
-    ], basisOptionen("", { min: 0, max: 100 }));
+    zeichne("c-bb", L, [balken("Body Battery max", bb, "--series-bb", 0), referenz("Grenze Gelb", 70, n)], basisOptionen("", { min: 0, max: 100 }));
     $("k-bb").innerHTML = `Ø <b>${zahl(schnitt(bb), 0)}</b>`;
 
     const puls = feld(L, "ruhepuls");
@@ -486,7 +772,7 @@
     }).slice(28);
     zeichne("c-puls", L, [
       linie("Ruhepuls", puls, "--series-puls", 0),
-      { ...linie("28-Tage-Schnitt", pulsSchnitt, "--ref", 1, { pointRadius: 0, borderDash: [4, 3], borderWidth: 1.5, tension: 0.2 }), _versteckt: false },
+      linie("28-Tage-Schnitt", pulsSchnitt, "--ref", 1, { pointRadius: 0, borderDash: [4, 3], borderWidth: 1.5, tension: 0.2 }),
     ], basisOptionen("bpm"));
     $("k-puls").innerHTML = `Ø <b>${zahl(schnitt(puls), 0)} bpm</b>`;
 
@@ -498,20 +784,93 @@
     document.querySelectorAll(".zeitraum button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.tage) === tage)));
   }
 
-  // ---------------- Einheiten und Tabelle ----------------
-  const SPORT = { running: "Laufen", trail_running: "Trail", treadmill_running: "Laufband", track_running: "Bahn",
-    cycling: "Rad", road_biking: "Rennrad", indoor_cycling: "Rad indoor", virtual_ride: "Rad virtuell", mountain_biking: "MTB",
-    lap_swimming: "Schwimmen", open_water_swimming: "Freiwasser", swimming: "Schwimmen", walking: "Gehen", hiking: "Wandern",
-    strength_training: "Kraft", multi_sport: "Multisport", triathlon: "Triathlon", yoga: "Yoga" };
-  const sportName = (text) => text.split(";").map((e) => { const t = e.trim(); const i = t.lastIndexOf(" ");
-    const art = i > 0 && /min$/.test(t) ? t.slice(0, t.lastIndexOf(" ", i - 1)) : t;
-    return t.replace(art, SPORT[art] || art.replace(/_/g, " ")); }).join(" · ");
+  function zeigeWochen() {
+    const erster = Object.keys(verlauf).sort()[0] || heuteIso();
+    const dieseWoche = montagVon(heuteIso());
+    const wochen = [];
+    for (let i = 11; i >= 0; i--) {
+      const start = plusTage(dieseWoche, -7 * i);
+      if (plusTage(start, 6) < erster) continue;
+      const w = { start, schwimmen: 0, rad: 0, lauf: 0 };
+      for (let k = 0; k < 7; k++) for (const a of einheitenVon(plusTage(start, k))) if (a.gruppe in w && a.min) w[a.gruppe] += a.min;
+      w.gesamt = w.schwimmen + w.rad + w.lauf;
+      wochen.push(w);
+    }
+    const labels = wochen.map((w) => w.start);
+    const sets = GRUPPEN.map((g) => ({
+      type: "bar", label: GRUPPE_NAME[g], data: wochen.map((w) => w[g] / 60), backgroundColor: css("--sport-" + g),
+      borderColor: css("--surface-1"), borderWidth: 1, borderRadius: 3, maxBarThickness: 22, stack: "s", _text: (v) => dauer(v * 60),
+    }));
+    const opt = basisOptionen("h", { stacked: true, beginAtZero: true, title: { display: false } },
+      { notiz: false, titel: (l) => `Woche ab ${kurz(l)}`, x: { stacked: true } });
+    opt.plugins.tooltip.filter = (i) => i.raw > 0;
+    opt.plugins.tooltip.callbacks.footer = (i) => (i.length ? "Gesamt: " + dauer(wochen[i[0].dataIndex].gesamt) : "");
+    zeichne("c-woche", labels, sets, opt);
+    const diese = wochen[wochen.length - 1]?.gesamt ?? 0;
+    const davor = wochen.slice(-5, -1).map((w) => w.gesamt);
+    $("k-woche").innerHTML = `Diese Woche <b>${dauer(diese)}</b>` + (davor.length ? ` · Ø 4 Wochen <b>${dauer(schnitt(davor))}</b>` : "");
+  }
+
+  function zeigeVo2() {
+    const L = tageListe(90), werte = vo2Reihe(L);
+    const vorhanden = werte.filter((v) => v != null);
+    $("vo2-karte").hidden = vorhanden.length < 2;
+    if (vorhanden.length < 2) return;
+    zeichne("c-vo2", L, [linie("VO2max", werte, "--series-last", 0, { spanGaps: true, pointRadius: 2, tension: 0.2 })],
+      basisOptionen("", { suggestedMin: Math.min(...vorhanden) - 2, suggestedMax: Math.max(...vorhanden) + 2 }, { notiz: false }));
+    $("k-vo2").innerHTML = `aktuell <b>${zahl(vorhanden[vorhanden.length - 1], 0)}</b> · Höchstwert <b>${zahl(Math.max(...vorhanden), 0)}</b>`;
+  }
+
+  // ---------------- Was kostet mich was? ----------------
+  function zeigeKosten() {
+    const alle = Object.keys(verlauf).sort();
+    const zeilen = MARKER.filter(([k]) => k !== "krank").map(([k, z, name]) => {
+      const danach = new Set(Object.keys(notizen).filter((t) => (notizen[t].tags || []).includes(k)).map((t) => plusTage(t, 1)));
+      const mit = alle.filter((t) => danach.has(t)), ohne = alle.filter((t) => !danach.has(t));
+      const anzahl = mit.filter((t) => num(t, "hrv") != null || num(t, "ruhepuls") != null).length;
+      if (anzahl < 3) return `<div class="reihe"><div>${z} ${name}</div><div class="rechts">${anzahl} von 3 Markierungen</div></div>`;
+      const diff = (f) => { const a = schnitt(mit.map((t) => num(t, f))), b = schnitt(ohne.map((t) => num(t, f))); return a != null && b != null ? a - b : null; };
+      const teile = [["HRV", diff("hrv"), 0, " ms"], ["Ruhepuls", diff("ruhepuls"), 0, ""], ["Schlaf", diff("schlaf_h"), 1, " h"]]
+        .filter(([, d]) => d != null).map(([n, d, st, e]) => `${n} <b>${mitVorzeichen(d, st)}${e}</b>`);
+      return `<div class="reihe"><div>${z} ${name}<div class="wann">${anzahl}× markiert</div></div><div class="rechts">${teile.join("<br>")}</div></div>`;
+    });
+    $("kosten").innerHTML = zeilen.join("");
+  }
+
+  // ---------------- Einheiten, Werte, Tabelle ----------------
   function zeigeEinheiten() {
-    const liste = tageListe(14).reverse().filter((t) => verlauf[t]?.einheiten);
-    $("einheiten").innerHTML = liste.length ? liste.slice(0, 8).map((t) => `
-      <div class="einheit"><div>${sportName(verlauf[t].einheiten)}<div class="wann">${wt(t)}, ${kurz(t)}</div></div>
-      <div class="last">Last ${zahl(verlauf[t].belastung, 0)}</div></div>`).join("")
-      : `<div class="wann" style="color:var(--text-secondary)">Keine Einheiten in den letzten 14 Tagen.</div>`;
+    const zeilen = [];
+    for (const t of tageListe(21).reverse()) {
+      for (const a of einheitenVon(t)) {
+        const rechts = [a.km ? `${zahl(a.km)} km` : "", a.hf ? `Ø ${zahl(a.hf, 0)} bpm` : "", a.last != null ? `Last ${zahl(a.last, 0)}` : ""].filter(Boolean);
+        zeilen.push(`<div class="reihe"><div>${esc(sportName(a.art))} ${a.min ?? "?"} min<div class="wann">${wt(t)}, ${kurz(t)}${a.start ? " · " + esc(a.start) : ""}</div></div>
+          <div class="rechts">${rechts.slice(0, 2).join("<br>")}</div></div>`);
+      }
+    }
+    if (!zeilen.length) {   // Daten vom alten Skript ohne Einzelheiten
+      for (const t of tageListe(21).reverse().filter((x) => verlauf[x]?.einheiten)) {
+        zeilen.push(`<div class="reihe"><div>${esc(verlauf[t].einheiten.split(";").map((e) => { const s = e.trim().split(" "); return sportName(s[0]) + " " + s.slice(1).join(" "); }).join(" · "))}
+          <div class="wann">${wt(t)}, ${kurz(t)}</div></div><div class="rechts">Last ${zahl(verlauf[t].belastung, 0)}</div></div>`);
+      }
+    }
+    $("einheiten").innerHTML = zeilen.slice(0, 8).join("") || `<div class="klein">Keine Einheiten in den letzten 3 Wochen.</div>`;
+  }
+  function zeigeWerte() {
+    const z = profil?.zonen || {};
+    const std = z.lauf || z.standard;
+    const zeilen = [];
+    const reihe = (name, wert) => { if (wert) zeilen.push(`<div class="reihe"><div>${name}</div><div class="rechts"><b>${wert}</b></div></div>`); };
+    reihe("Maximalpuls", std?.max ? `${zahl(std.max, 0)} bpm` : (profil.max_puls_beobachtet ? `${zahl(profil.max_puls_beobachtet, 0)} bpm (höchster gemessener)` : ""));
+    reihe("Schwellenpuls", (std?.schwelle || profil.schwellen_puls) ? `${zahl(std?.schwelle || profil.schwellen_puls, 0)} bpm` : "");
+    reihe("Schwellentempo", profil.schwellen_tempo_s ? `${Math.floor(profil.schwellen_tempo_s / 60)}:${String(profil.schwellen_tempo_s % 60).padStart(2, "0")} min/km` : "");
+    reihe("VO2max Lauf / Rad", (profil.vo2max_lauf || profil.vo2max_rad) ? `${zahl(profil.vo2max_lauf, 0)} / ${zahl(profil.vo2max_rad, 0)}` : "");
+    reihe("FTP", profil.ftp ? `${zahl(profil.ftp, 0)} Watt` : "");
+    const zonenText = (e) => e.zonen.map((u, i) => `Z${i + 1} ${u}–${i < 4 ? e.zonen[i + 1] - 1 : (e.max || "max")}`).slice(1).join(" · ");
+    const zonenReihe = (name, e) => { if (e?.zonen?.length === 5) zeilen.push(`<div class="reihe" style="display:block"><div>${name}</div><div class="wann">${zonenText(e)}</div></div>`); };
+    zonenReihe("Pulszonen Lauf", std);
+    zonenReihe("Pulszonen Rad", z.rad);
+    $("werte-karte").hidden = !zeilen.length;
+    $("werte").innerHTML = zeilen.join("");
   }
   function zeigeTabelle() {
     const L = tageListe(tage).reverse();
@@ -523,28 +882,30 @@
   }
 
   function zeigeAlles() {
-    zeigeHeute(); zeigeKacheln(); zeigeAmpelReihe(); zeigeCharts(); zeigeEinheiten(); zeigeTabelle();
-    const anzahl = Object.keys(verlauf).length;
-    $("fuss").textContent = `${anzahl} Tage gespeichert · Daten: Garmin · Faustregeln, keine medizinische Aussage`;
+    zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeKalender(); zeigeWochen(); zeigeCharts();
+    zeigeVo2(); zeigeKosten(); zeigeEinheiten(); zeigeWerte(); zeigeTabelle();
+    $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
   }
 
   // ---------------- Laden ----------------
+  function merkeCache() { speicher.set("cache", JSON.stringify({ verlauf, bericht, profil, notizen })); }
   async function laden() {
-    const { token } = zugang();
-    if (!token) { zeigeSetup(); return; }
-    $("laden").hidden = false;
+    if (!zugang().token) { zeigeSetup(); return; }
+    $("laden").hidden = !$("app").hidden ? true : false;
     try {
-      const [v, b] = await Promise.all([ladeDatei("verlauf.json"), ladeDatei("bericht.json").catch(() => null)]);
-      verlauf = v || {}; bericht = b;
-      speicher.set("cache", JSON.stringify({ verlauf, bericht }));
+      const [v, b, p, n] = await Promise.all([ladeDatei("verlauf.json"), ladeDatei("bericht.json", false), ladeDatei("profil.json", false), ladeNotizenRoh()]);
+      verlauf = v || {}; bericht = b; profil = p || {};
+      if (!geaendert.size && !speichert) notizen = n.obj;
+      merkeCache();
       $("setup").hidden = true; $("app").hidden = false;
       zeigeAlles();
     } catch (e) {
       const cache = speicher.get("cache");
       if (cache) {
-        ({ verlauf, bericht } = JSON.parse(cache));
+        const c = JSON.parse(cache);
+        verlauf = c.verlauf || {}; bericht = c.bericht || null; profil = c.profil || {}; notizen = c.notizen || {};
         $("app").hidden = false; zeigeAlles();
-        $("neu-status").textContent = "Offline-Stand. " + e.message;
+        $("neu-status").textContent = "Gespeicherter Stand. " + e.message;
       } else {
         zeigeSetup(e.message);
       }
@@ -552,10 +913,9 @@
       $("laden").hidden = true;
     }
   }
-
   function zeigeSetup(fehler) {
     const { token, repo } = zugang();
-    $("setup").hidden = false; $("app").hidden = !!(fehler && speicher.get("cache")) ? false : true;
+    $("setup").hidden = false;
     $("laden").hidden = true;
     $("in-repo").value = repo;
     $("in-token").value = "";
@@ -567,13 +927,16 @@
 
   // ---------------- Neu auswerten ----------------
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function neuAuswerten() {
+  async function neuAuswerten(automatisch = false) {
+    if (laeuft) { if (automatisch) neuNoetig = true; return; }
+    laeuft = true;
     const knopf = $("btn-neu"), status = $("neu-status");
     const { repo } = zugang();
+    const was = automatisch ? "Passe Empfehlung an" : "Holt Garmin-Daten";
     knopf.disabled = true;
     const start = Date.now();
     try {
-      status.textContent = "Starte Auswertung …";
+      status.textContent = automatisch ? "Passe Empfehlung an …" : "Starte Auswertung …";
       await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ref: "main", inputs: { push: "false" } }),
@@ -585,7 +948,7 @@
         lauf = (r.workflow_runs || []).find((x) => new Date(x.created_at).getTime() >= start - 30000) || null;
         const sek = Math.round((Date.now() - start) / 1000);
         if (!lauf) { status.textContent = `Warte auf GitHub … ${sek} s`; continue; }
-        if (lauf.status !== "completed") { status.textContent = `Holt Garmin-Daten … ${sek} s`; continue; }
+        if (lauf.status !== "completed") { status.textContent = `${was} … ${sek} s`; continue; }
         break;
       }
       if (!lauf || lauf.status !== "completed") throw new Error("Dauert ungewöhnlich lange. Später nochmal öffnen.");
@@ -597,12 +960,15 @@
     } catch (e) {
       status.textContent = e.message;
     } finally {
+      laeuft = false;
       knopf.disabled = false;
+      if (neuNoetig && !geaendert.size) { neuNoetig = false; neuAuswerten(true); }
     }
   }
 
   // ---------------- Bedienung ----------------
-  $("btn-neu").addEventListener("click", neuAuswerten);
+  baueEingabe();
+  $("btn-neu").addEventListener("click", () => neuAuswerten(false));
   $("btn-einstellungen").addEventListener("click", () => { if ($("setup").hidden) zeigeSetup(); else if (zugang().token) $("setup").hidden = true; });
   $("btn-speichern").addEventListener("click", () => {
     const t = $("in-token").value.trim(), r = $("in-repo").value.trim();
@@ -613,10 +979,16 @@
     laden();
   });
   $("btn-abmelden").addEventListener("click", () => { speicher.del("gh_token"); speicher.del("cache"); $("app").hidden = true; zeigeSetup(); });
+  $("kal").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-kal]")?.dataset.kal;
+    if (!t) return;
+    kalTag = kalTag === t ? null : t;
+    zeigeKalender();
+  });
   document.querySelectorAll(".zeitraum button").forEach((b) => b.addEventListener("click", () => {
     tage = Number(b.dataset.tage); speicher.set("zeitraum", String(tage)); zeigeCharts(); zeigeTabelle();
   }));
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && zugang().token && !$("btn-neu").disabled) laden(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && zugang().token && !laeuft && !speichert && !geaendert.size) laden(); });
 
   Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
   laden();
