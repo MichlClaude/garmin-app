@@ -68,6 +68,15 @@
   .plan ol { margin: 10px 0 0; padding-left: 20px; }
   .plan li { margin: 4px 0; font-size: 15px; }
   .plan .klein { margin-top: 10px; }
+  .prio { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--akzent); margin-bottom: 4px; }
+  .plan.zwei { margin-top: 8px; background: none; border: 1.5px solid var(--line); }
+  .plan.zwei summary { list-style: none; cursor: pointer; display: block; }
+  .plan.zwei summary::-webkit-details-marker { display: none; }
+  .plan.zwei .prio { color: var(--text-secondary); display: block; }
+  .plan.zwei .plan-kopf { display: flex; }
+  .p2-titel { font-size: 18px; font-weight: 700; }
+  .plan.zwei summary .klein { display: block; margin-top: 4px; }
+  .plan.zwei:not([open]) summary .klein::after { content: " · antippen für Details"; }
   .schlafen { color: var(--text-secondary); font-size: 15px; margin-top: 12px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
   .chip { background: var(--surface-2); border-radius: 999px; padding: 4px 10px; font-size: 13px; color: var(--text-primary); }
@@ -146,11 +155,10 @@
   .reihe .wann { color: var(--text-secondary); font-size: 13px; }
   .reihe .rechts { color: var(--text-secondary); white-space: nowrap; text-align: right; font-size: 14px; }
   .reihe .rechts b { color: var(--text-primary); font-weight: 600; }
-  details summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; font-variant-numeric: tabular-nums; }
-  th, td { padding: 6px 4px; text-align: right; border-bottom: 1px solid var(--line); }
-  th:first-child, td:first-child { text-align: left; }
-  th { color: var(--text-secondary); font-weight: 500; }
+  .reihe.bilanz-zeile { display: block; }
+  .b-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .b-kopf .wann { white-space: nowrap; }
+  .b-status { font-size: 14px; margin-top: 3px; color: var(--text-secondary); }
 
   /* Einrichtung */
   .setup label { display: block; font-size: 14px; color: var(--text-secondary); margin: 12px 0 6px; }
@@ -194,6 +202,11 @@
   <label for="in-token">GitHub-Token</label>
   <input id="in-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
   <button class="knopf" id="btn-speichern">Speichern und laden</button>
+  <div id="einst" hidden>
+    <label>Training</label>
+    <button class="wahl" id="hometrainer" aria-pressed="false" style="width:100%">🚴 Hometrainer steht</button>
+    <div class="klein" id="einst-status" style="margin-top:8px">Aus: Der Lauf ist immer Prio 1, Rad nur Prio 2. An: Die App reiht nach Bedarf.</div>
+  </div>
   <button class="knopf zweit" id="btn-kopieren" hidden>Token kopieren (für eine Neuinstallation)</button>
   <button class="knopf zweit" id="btn-abmelden" hidden>Token von diesem Gerät löschen</button>
   <div class="fehler" id="setup-fehler" hidden></div>
@@ -211,10 +224,20 @@
       </div>
     </div>
     <div class="plan">
+      <div class="prio" id="p-prio" hidden>Prio 1</div>
       <div class="plan-kopf"><div class="plan-titel" id="p-titel"></div><div class="plan-dauer" id="p-dauer"></div></div>
       <ol id="p-ablauf"></ol>
       <div class="klein" id="p-warum"></div>
     </div>
+    <details class="plan zwei" id="p2" hidden>
+      <summary>
+        <span class="prio">Prio 2</span>
+        <span class="plan-kopf"><span class="p2-titel" id="p2-titel"></span><span class="plan-dauer" id="p2-dauer"></span></span>
+        <span class="klein" id="p2-hinweis"></span>
+      </summary>
+      <ol id="p2-ablauf"></ol>
+      <div class="klein" id="p2-warum"></div>
+    </details>
     <div class="schlafen" id="h-schlafen"></div>
     <div class="chips" id="h-gruende"></div>
     <button class="aktion" id="btn-neu">
@@ -229,6 +252,7 @@
     <div class="seg" id="gefuehl"></div>
     <div class="klein" style="margin-top:8px">Müde: nur locker. Erledigt (Augen brennen, Akku leer): Ruhetag.</div>
     <button class="wahl" id="schwimmen" aria-pressed="false" style="width:100%;margin-top:12px">🏊 Heute gehe ich schwimmen</button>
+    <button class="wahl" id="frueh" aria-pressed="false" style="width:100%;margin-top:8px">⏰ Morgen Wecker 4:30</button>
     <div class="zeile">
       <h2>Besonderes</h2>
       <div class="tagwahl" role="group" aria-label="Tag für Besonderes">
@@ -273,6 +297,11 @@
       <span><i class="kreis" style="background:var(--sport-rad)"></i>Rad</span>
       <span><i class="kreis" style="background:var(--sport-lauf)"></i>Lauf</span>
     </div>
+  </section>
+
+  <section class="card" id="bilanz-karte">
+    <div class="chart-kopf"><h2>Vorschlag und gemacht</h2><div class="kennzahl" id="k-bilanz"></div></div>
+    <div id="bilanz"></div>
   </section>
 
   <section class="card">
@@ -328,15 +357,6 @@
   </section>
 
   <section class="card">
-    <div class="chart-kopf"><h2>Body Battery</h2><div class="kennzahl" id="k-bb"></div></div>
-    <div class="legende">
-      <span><i class="balken" style="background:var(--series-bb)"></i>Höchstwert pro Tag</span>
-      <span><i class="strich"></i>Grenze Gelb (70)</span>
-    </div>
-    <div class="chart-box"><canvas id="c-bb" role="img" aria-label="Body Battery Höchstwert pro Tag"></canvas></div>
-  </section>
-
-  <section class="card">
     <div class="chart-kopf"><h2>Belastung</h2><div class="kennzahl" id="k-last"></div></div>
     <div class="legende">
       <span><i class="balken" style="background:var(--series-last)"></i>Belastung pro Tag</span>
@@ -350,12 +370,6 @@
     <div class="klein" style="margin-top:10px">Werte am Morgen danach, verglichen mit deinen übrigen Tagen. Das zeigt einen Zusammenhang, keinen Beweis.</div>
   </section>
 
-  <section class="card">
-    <details>
-      <summary>Alle Werte als Tabelle</summary>
-      <div style="overflow-x:auto"><table id="tabelle"></table></div>
-    </details>
-  </section>
   </div>
 
   <div class="fuss" id="fuss"></div>
@@ -405,7 +419,7 @@
 
   let verlauf = {}, bericht = null, profil = {}, notizen = {};
   let tage = Number(speicher.get("zeitraum")) || 28;
-  let bereich = "heute";
+  let bereich = "heute", einstWunsch = null, setupOffen = false;
   let notizTag = 0, kalTag = null, speicherTimer = null, speichert = false, neuNoetig = false, laeuft = false;
   const geaendert = new Set();
   const charts = {};
@@ -482,6 +496,7 @@
     if (n.gefuehl) teile.push("Gefühl: " + GEFUEHL_NAME[n.gefuehl]);
     for (const m of n.tags || []) teile.push(`${MARKER_ZEICHEN[m] || ""} ${MARKER_NAME[m] || m}`.trim());
     if (n.schwimmen) teile.push("🏊 Schwimmen");
+    if (n.frueh) teile.push("⏰ früher Wecker");
     return teile.join(" · ");
   }
 
@@ -505,6 +520,7 @@
     $("h-titel").textContent = farbe ? "Ampel " + NAME[farbe] : "Unvollständige Daten";
     $("h-stand").textContent = (b.datum !== heute ? "Bericht von " + kurz(b.datum) + " · " : "") + "Stand " + b.erstellt.slice(11) + " Uhr";
     const plan = b.plan;
+    let zweite = null;
     if (!farbe) {
       $("p-titel").textContent = "Noch keine Empfehlung"; $("p-dauer").textContent = "";
       liste(["Garmin Connect öffnen, damit die Uhr synchronisiert.", "Danach auf „Neu auswerten“ tippen."]);
@@ -514,9 +530,19 @@
       $("p-dauer").textContent = plan.dauer_min ? plan.dauer_min + " min" : "";
       liste(plan.ablauf || []);
       $("p-warum").textContent = plan.warum?.length ? "Warum: " + plan.warum.join(" · ") : "";
+      zweite = plan.alternative || null;
     } else {
       $("p-titel").textContent = "Empfehlung"; $("p-dauer").textContent = "";
       liste([b.empfehlung || ""]); $("p-warum").textContent = "";
+    }
+    $("p-prio").hidden = !zweite;
+    $("p2").hidden = !zweite;
+    if (zweite) {
+      $("p2-titel").textContent = zweite.titel;
+      $("p2-dauer").textContent = zweite.dauer_min ? zweite.dauer_min + " min" : "";
+      $("p2-hinweis").textContent = zweite.hinweis || "wenn du darauf mehr Lust hast";
+      $("p2-ablauf").innerHTML = (zweite.ablauf || []).map((z) => `<li>${esc(z)}</li>`).join("");
+      $("p2-warum").textContent = zweite.warum?.length ? "Warum: " + zweite.warum.join(" · ") : "";
     }
     $("h-schlafen").textContent = (b.schlafen || "").replace(/^Schlafen: /, "Heute Abend: ");
     const g = $("h-gruende");
@@ -543,6 +569,7 @@
       if (k) aendereNotiz(heuteIso(), (n) => { if (n.gefuehl === k) delete n.gefuehl; else n.gefuehl = k; }, true);
     });
     $("schwimmen").addEventListener("click", () => aendereNotiz(heuteIso(), (n) => { n.schwimmen = !n.schwimmen; }, true));
+    $("frueh").addEventListener("click", () => aendereNotiz(heuteIso(), (n) => { n.frueh = !n.frueh; }, true));
     $("marker").addEventListener("click", (e) => {
       const k = e.target.closest("[data-marker]")?.dataset.marker;
       if (!k) return;
@@ -556,6 +583,7 @@
     const markerTag = notizen[plusTage(heuteIso(), -notizTag)] || {};
     document.querySelectorAll("[data-gefuehl]").forEach((b) => b.setAttribute("aria-pressed", String(heute.gefuehl === b.dataset.gefuehl)));
     $("schwimmen").setAttribute("aria-pressed", String(!!heute.schwimmen));
+    $("frueh").setAttribute("aria-pressed", String(!!heute.frueh));
     document.querySelectorAll("[data-marker]").forEach((b) => b.setAttribute("aria-pressed", String((markerTag.tags || []).includes(b.dataset.marker))));
     document.querySelectorAll(".tagwahl button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.tag) === notizTag)));
     document.querySelectorAll("#eingabe .wahl").forEach((b) => { b.disabled = speichert; });
@@ -566,6 +594,7 @@
     if (n.gefuehl) sauber.gefuehl = n.gefuehl;
     if (n.tags?.length) sauber.tags = n.tags;
     if (n.schwimmen) sauber.schwimmen = true;
+    if (n.frueh) sauber.frueh = true;
     return Object.keys(sauber).length ? sauber : null;
   }
   function aendereNotiz(t, aendern, wirktAufHeute) {
@@ -581,19 +610,32 @@
   }
   // Notizen gehen als Teil einer Auswertung an GitHub (dafür reicht „Actions: Read and write“).
   async function speichereNotizen() {
-    if (!geaendert.size) return;
+    if (!geaendert.size && !einstWunsch) return;
     if (laeuft) { neuNoetig = true; return; }          // nach dem laufenden Durchgang
-    const status = $("notiz-status");
-    const paket = {};
+    const status = $("notiz-status"), einst = $("einst-status");
+    const paket = {}, wunsch = einstWunsch;
     for (const t of geaendert) paket[t] = bereinige(notizen[t]);
-    geaendert.clear();
-    status.textContent = "Speichere und werte neu aus …";
+    if (wunsch) paket._einstellungen = wunsch;
+    geaendert.clear(); einstWunsch = null;
+    const tage_ = Object.keys(paket).filter((k) => k !== "_einstellungen");
+    if (tage_.length) status.textContent = "Speichere und werte neu aus …";
+    if (wunsch) einst.textContent = "Speichere und werte neu aus …";
     const ok = await neuAuswerten(true, paket);
-    if (ok) { status.textContent = "Gespeichert"; }
-    else {
-      for (const t of Object.keys(paket)) geaendert.add(t);
-      status.textContent = "Nicht gespeichert – tippe nochmal, sobald du Netz hast.";
+    if (ok) {
+      if (tage_.length) status.textContent = "Gespeichert";
+      if (wunsch) einst.textContent = "Gespeichert. " + (wunsch.hometrainer ? "Die App reiht jetzt nach Bedarf." : "Der Lauf ist wieder immer Prio 1.");
+    } else {
+      for (const t of tage_) geaendert.add(t);
+      if (wunsch && !einstWunsch) einstWunsch = wunsch;
+      const text = "Nicht gespeichert – tippe nochmal, sobald du Netz hast.";
+      if (tage_.length) status.textContent = text;
+      if (wunsch) einst.textContent = text;
     }
+  }
+  function hometrainerAn() { return einstWunsch ? einstWunsch.hometrainer : !!bericht?.einstellungen?.hometrainer; }
+  function zeigeEinstellungen() {
+    $("einst").hidden = !zugang().token || !bericht;
+    $("hometrainer").setAttribute("aria-pressed", String(hometrainerAn()));
   }
 
   // ---------------- Kacheln ----------------
@@ -667,6 +709,8 @@
     if (v.hrv != null) teile.push(`HRV ${zahl(v.hrv, 0)}`);
     if (v.ruhepuls != null) teile.push(`Ruhepuls ${zahl(v.ruhepuls, 0)}`);
     for (const a of einheitenVon(t)) teile.push(`${sportName(a.art)} ${a.min ?? "?"} min`);
+    const bil = bilanzText(t);
+    if (bil) teile.push(`Vorschlag: ${v.soll.titel || v.plan} → ${bil.text}`);
     const notiz = notizText(t);
     if (notiz) teile.push(notiz);
     $("kal-detail").innerHTML = `<b>${wt(t)}, ${kurz(t)}</b> <span class="klein">${esc(teile.join(" · ") || "keine Daten")}</span>`;
@@ -767,10 +811,6 @@
     ], basisOptionen("ms"));
     $("k-hrv").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(hrv), 0)} ms</b>`;
 
-    const bb = feld(L, "bb_max");
-    zeichne("c-bb", L, [balken("Body Battery max", bb, "--series-bb", 0), referenz("Grenze Gelb", 70, n)], basisOptionen("", { min: 0, max: 100 }));
-    $("k-bb").innerHTML = `Ø <b>${zahl(schnitt(bb), 0)}</b>`;
-
     const puls = feld(L, "ruhepuls");
     const pulsAlle = feld(tageListe(tage + 28), "ruhepuls");
     const pulsSchnitt = pulsAlle.map((_, i) => {
@@ -846,6 +886,33 @@
   }
 
   // ---------------- Einheiten, Werte, Tabelle ----------------
+  const BILANZ = { gemacht: ["✓", "gemacht", "--good"], ruhe_ok: ["✓", "Ruhetag eingehalten", "--good"], ausgelassen: ["–", "ausgelassen", "--neutral"],
+    anders: ["↷", "anders trainiert", "--warning"], trotz: ["!", "trotz Ruhetag trainiert", "--critical"] };
+  function bilanzText(t) {
+    const v = verlauf[t] || {};
+    if (!v.soll) return null;
+    const b = v.bilanz;
+    if (!b) return { zeichen: "·", text: t === heuteIso() ? "offen" : "–", farbe: "--neutral", umgesetzt: null };
+    const [zeichen, name, farbe] = BILANZ[b.status] || ["·", b.status, "--neutral"];
+    let text = name + (b.prio === 2 ? " (Prio 2)" : "");
+    if (b.hinweis) text += ", " + b.hinweis;
+    return { zeichen, text, farbe, umgesetzt: b.status === "gemacht" || b.status === "ruhe_ok" };
+  }
+  function zeigeBilanz() {
+    const tage_ = tageListe(14).reverse().filter((t) => verlauf[t]?.soll);
+    $("bilanz-karte").hidden = !tage_.length;
+    if (!tage_.length) return;
+    const fertig = tage_.map(bilanzText).filter((x) => x.umgesetzt !== null);
+    $("k-bilanz").innerHTML = fertig.length ? `umgesetzt <b>${fertig.filter((x) => x.umgesetzt).length} von ${fertig.length}</b>` : "";
+    $("bilanz").innerHTML = tage_.slice(0, 10).map((t) => {
+      const v = verlauf[t], x = bilanzText(t);
+      const gemacht = einheitenVon(t).map((a) => `${sportName(a.art)} ${a.min ?? "?"} min`).join(" + ");
+      return `<div class="reihe bilanz-zeile">
+        <div class="b-kopf"><span>${esc(v.soll.titel || v.plan || "")}</span><span class="wann">${wt(t)}, ${kurz(t)}</span></div>
+        ${v.soll2 ? `<div class="wann">oder ${esc(v.soll2.titel)}</div>` : ""}
+        <div class="b-status"><b style="color:var(${x.farbe})">${x.zeichen}</b> ${esc(x.text)}${gemacht ? " · " + esc(gemacht) : ""}</div></div>`;
+    }).join("");
+  }
   function zeigeEinheiten() {
     const zeilen = [];
     for (const t of tageListe(21).reverse()) {
@@ -880,18 +947,9 @@
     $("werte-karte").hidden = !zeilen.length;
     $("werte").innerHTML = zeilen.join("");
   }
-  function zeigeTabelle() {
-    const L = tageListe(tage).reverse();
-    const sp = [["Tag", null], ["Ampel", "ampel"], ["Schlaf h", "schlaf_h", 1], ["HRV", "hrv", 0], ["BB max", "bb_max", 0], ["Puls", "ruhepuls", 0], ["Last", "belastung", 0]];
-    $("tabelle").innerHTML = `<tr>${sp.map((s) => `<th>${s[0]}</th>`).join("")}</tr>` + L.map((t) => {
-      const v = verlauf[t] || {};
-      return `<tr><td>${wt(t)} ${kurz(t)}</td>${sp.slice(1).map(([, f, st]) => `<td>${f === "ampel" ? (v.ampel ? NAME[v.ampel] : "–") : zahl(v[f], st)}</td>`).join("")}</tr>`;
-    }).join("");
-  }
-
   function zeigeDiagramme() {
     if (bereich === "training") { zeigeWochen(); zeigeVo2(); }
-    if (bereich === "koerper") { zeigeCharts(); zeigeTabelle(); }
+    if (bereich === "koerper") zeigeCharts();
   }
   function zeigeBereich(name) {
     bereich = name;
@@ -902,7 +960,7 @@
   }
   function zeigeAlles() {
     zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeKalender();
-    zeigeKosten(); zeigeEinheiten(); zeigeWerte(); zeigeDiagramme();
+    zeigeKosten(); zeigeBilanz(); zeigeEinheiten(); zeigeWerte(); zeigeEinstellungen(); zeigeDiagramme();
     $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
   }
 
@@ -916,7 +974,8 @@
       verlauf = v || {}; bericht = b; profil = p || {};
       if (!geaendert.size && !speichert) notizen = n.obj;
       merkeCache();
-      $("setup").hidden = true; $("app").hidden = false;
+      if (!setupOffen) $("setup").hidden = true;
+      $("app").hidden = false;
       zeigeAlles();
       if (mitAuto) autoNeu();
     } catch (e) {
@@ -943,6 +1002,7 @@
     $("btn-abmelden").hidden = !token;
     $("btn-kopieren").hidden = !token;
     $("btn-kopieren").textContent = "Token kopieren (für eine Neuinstallation)";
+    zeigeEinstellungen();
     $("setup-fehler").hidden = !fehler;
     $("setup-fehler").textContent = fehler || "";
   }
@@ -993,7 +1053,7 @@
     } finally {
       laeuft = false;
       knopf.disabled = false;
-      if (geaendert.size) { neuNoetig = false; setTimeout(speichereNotizen, 0); }
+      if (geaendert.size || einstWunsch) { neuNoetig = false; setTimeout(speichereNotizen, 0); }
       else if (neuNoetig) { neuNoetig = false; setTimeout(() => neuAuswerten(true), 0); }
     }
     return erfolg;
@@ -1002,12 +1062,16 @@
   // ---------------- Bedienung ----------------
   baueEingabe();
   $("btn-neu").addEventListener("click", () => neuAuswerten(false));
-  $("btn-einstellungen").addEventListener("click", () => { if ($("setup").hidden) zeigeSetup(); else if (zugang().token) $("setup").hidden = true; });
+  $("btn-einstellungen").addEventListener("click", () => {
+    if ($("setup").hidden) { setupOffen = true; zeigeSetup(); window.scrollTo(0, 0); }
+    else if (zugang().token) { setupOffen = false; $("setup").hidden = true; }
+  });
   $("btn-speichern").addEventListener("click", () => {
     const t = $("in-token").value.trim(), r = $("in-repo").value.trim();
     if (r) speicher.set("gh_repo", r);
     if (t) speicher.set("gh_token", t);
     if (!zugang().token) { zeigeSetup("Bitte einen Token eintragen."); return; }
+    setupOffen = false;
     $("setup").hidden = true;
     laden();
   });
@@ -1019,6 +1083,11 @@
     zeigeKalender();
   });
   document.querySelectorAll(".leiste button").forEach((b) => b.addEventListener("click", () => zeigeBereich(b.dataset.ziel)));
+  $("hometrainer").addEventListener("click", () => {
+    einstWunsch = { hometrainer: !hometrainerAn() };
+    zeigeEinstellungen();
+    speichereNotizen();
+  });
   $("btn-kopieren").addEventListener("click", async () => {
     const token = zugang().token, knopf = $("btn-kopieren");
     let ok = false;
@@ -1032,7 +1101,7 @@
     knopf.textContent = ok ? "Kopiert ✓ – in der neuen App einfügen" : "Kopieren nicht möglich";
   });
   document.querySelectorAll(".zeitraum button").forEach((b) => b.addEventListener("click", () => {
-    tage = Number(b.dataset.tage); speicher.set("zeitraum", String(tage)); zeigeCharts(); zeigeTabelle();
+    tage = Number(b.dataset.tage); speicher.set("zeitraum", String(tage)); zeigeCharts();
   }));
   document.addEventListener("visibilitychange", () => { if (!document.hidden && zugang().token && !laeuft && !speichert && !geaendert.size) laden(); });
 
