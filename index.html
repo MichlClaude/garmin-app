@@ -117,6 +117,21 @@
   .fp-namen { display: flex; gap: 2px; font-size: 11px; color: var(--text-secondary); }
   .fp-namen span.aktiv { color: var(--text-primary); font-weight: 600; }
 
+  /* Langer Lauf in Wellen */
+  .wellen { display: flex; align-items: flex-end; height: 152px; margin: 8px 0 2px; }
+  .wl { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; background: none; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .wl .w-min { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-bottom: 3px; }
+  .wl .w-balken { width: 62%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--sport-lauf); box-sizing: border-box; }
+  .wl.geplant .w-balken { background: rgba(0, 168, 136, 0.26); border: 1.5px solid var(--sport-lauf); border-bottom: 0; }
+  .wl.entlastung .w-balken, .wl.taper .w-balken { background: transparent; border-style: dashed; }
+  .wl .w-fuss { align-self: stretch; border-top: 1px solid var(--surface-3); padding-top: 4px; display: flex; flex-direction: column; align-items: center; }
+  .wl .w-tag { font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; line-height: 1.2; }
+  .wl .w-art { font-size: 9.5px; color: var(--text-secondary); height: 12px; line-height: 12px; white-space: nowrap; }
+  .wl.gewaehlt .w-min { color: var(--text-primary); font-weight: 700; }
+  .wl.gewaehlt .w-tag { color: var(--text-primary); font-weight: 600; }
+  .legende i.balken.w-plan { background: rgba(0, 168, 136, 0.26); border: 1.5px solid var(--sport-lauf); }
+  .legende i.balken.w-entl { background: transparent; border: 1.5px dashed var(--sport-lauf); }
+
   /* Kalender */
   .kal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .kal .kopf { text-align: center; font-size: 11px; color: var(--text-secondary); padding-bottom: 2px; }
@@ -275,6 +290,18 @@
     <div class="fahrplan" id="fahrplan"></div>
     <div class="fp-namen" id="fp-namen"></div>
     <div class="klein" id="wk-tage" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card" id="lang-karte" hidden>
+    <div class="chart-kopf"><h2>Langer Lauf</h2><div class="kennzahl" id="k-lang"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--sport-lauf)"></i>gemacht</span>
+      <span><i class="balken w-plan"></i>geplant</span>
+      <span><i class="balken w-entl"></i>Entlastung</span>
+    </div>
+    <div class="wellen" id="wellen"></div>
+    <div class="kal-detail" id="lang-detail"></div>
+    <div class="klein" id="lang-text" style="margin-top:8px"></div>
   </section>
 
   <section class="card">
@@ -680,6 +707,46 @@
     $("fp-namen").innerHTML = teile.map((p) => `<span style="flex:${p.laenge}" class="${p.aktiv ? "aktiv" : ""}">${p.name}</span>`).join("");
   }
 
+  // ---------------- Langer Lauf in Wellen ----------------
+  let langTag = null;
+  function zeigeLang() {
+    const l = bericht?.lang_lauf;
+    const da = !!l?.vorschau?.length;
+    $("lang-karte").hidden = !da;
+    if (!da) return;
+    const heute = heuteIso();
+    const spalten = [...(l.gemacht || []).map((x) => ({ ...x, art: "gemacht" })), ...l.vorschau];
+    const naechster = l.vorschau[0];
+    if (!spalten.some((x) => x.datum === langTag)) langTag = naechster.datum;
+    const hoechst = Math.max(...spalten.map((x) => x.min), 1);
+    const artName = { gemacht: "gemacht", aufbau: "geplant", entlastung: "Entlastungswoche", taper: "kürzer vor dem Rennen" };
+    $("wellen").innerHTML = spalten.map((x) => {
+      const klasse = x.art === "gemacht" ? "" : x.art === "aufbau" ? "geplant" : "geplant " + x.art;
+      const zusatz = x.art === "entlastung" ? "Entl." : x.art === "taper" ? "Taper" : "";
+      return `<button class="wl ${klasse}${x.datum === langTag ? " gewaehlt" : ""}" data-lang="${x.datum}" aria-label="${wt(x.datum)} ${kurz(x.datum)}: ${x.min} Minuten, ${artName[x.art] || ""}">
+        <span class="w-min">${x.min}</span>
+        <span class="w-balken" style="height:${Math.max(4, Math.round(x.min / hoechst * 92))}px"></span>
+        <span class="w-fuss"><span class="w-tag">${kurz(x.datum)}</span><span class="w-art">${zusatz}</span></span>
+      </button>`;
+    }).join("");
+    $("wellen").setAttribute("aria-label", "Lange Läufe: gemacht und geplant, in Minuten");
+    const wann = (x) => (x.datum === heute ? "Heute" : `${wt(x.datum)} ${kurz(x.datum)}`);
+    $("k-lang").innerHTML = `${naechster.datum === heute ? "" : "Nächster "}<b>${wann(naechster)} · ${naechster.min} min</b>`;
+    const g = spalten.find((x) => x.datum === langTag);
+    const spitze = (x) => Math.min(x.basis + (l.schritt_min || 10) * ((l.aufbau_wochen || 3) - 1), l.deckel_min || 160);
+    const teile = [`<b>${wann(g)}</b>`, `${g.min} min`];
+    if (g.km) teile.push(`rund ${g.km} km`);
+    if (g.art === "gemacht") teile.push(g.soll ? `gemacht, geplant waren ${g.soll} min` : "gemacht");
+    else {
+      if (g.art !== "aufbau") teile.push(artName[g.art]);
+      teile.push(`Welle ${g.basis}–${spitze(g)} min, Woche ${g.stufe} von ${l.wochen || 4}`);
+    }
+    $("lang-detail").innerHTML = teile.join(" · ");
+    $("lang-text").textContent = `${l.aufbau_wochen || 3} Wochen je ${l.schritt_min || 10} min länger, dann 1 Woche Entlastung. `
+      + `Jede Welle beginnt ${l.schritt_min || 10} min höher, bis höchstens ${l.deckel_min || 160} min. `
+      + "Gesteigert wird nur, wenn der letzte lange Lauf geschafft ist und die Woche nicht zäh war. Die Vorschau gilt, wenn alles nach Plan läuft.";
+  }
+
   // ---------------- Kalender ----------------
   function zeigeKalender() {
     const heute = heuteIso();
@@ -959,7 +1026,7 @@
     zeigeDiagramme();
   }
   function zeigeAlles() {
-    zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeKalender();
+    zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeLang(); zeigeKalender();
     zeigeKosten(); zeigeBilanz(); zeigeEinheiten(); zeigeWerte(); zeigeEinstellungen(); zeigeDiagramme();
     $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
   }
@@ -1081,6 +1148,12 @@
     if (!t) return;
     kalTag = kalTag === t ? null : t;
     zeigeKalender();
+  });
+  $("wellen").addEventListener("click", (e) => {
+    const t = e.target.closest("[data-lang]")?.dataset.lang;
+    if (!t) return;
+    langTag = t;
+    zeigeLang();
   });
   document.querySelectorAll(".leiste button").forEach((b) => b.addEventListener("click", () => zeigeBereich(b.dataset.ziel)));
   $("hometrainer").addEventListener("click", () => {
