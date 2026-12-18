@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Morgenbericht">
+<meta name="apple-mobile-web-app-title" content="Fitnesscheck">
 <meta name="theme-color" content="#0e0e10">
 <meta name="robots" content="noindex">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="icon" href="icon.png">
-<title>Morgenbericht</title>
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Fitnesscheck</title>
 <style>
   :root {
     color-scheme: dark;
@@ -37,14 +37,17 @@
     --warning: #fbb315;
     --critical: #dc3c3d;
     --neutral: #6b6b70;
+    --akzent: #2fd07a;
     --radius: 18px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text-primary);
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
-  body { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 28px); max-width: 640px; margin: 0 auto; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 96px); max-width: 640px; margin: 0 auto; }
   header { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 14px; }
-  header h1 { font-size: 26px; margin: 0; letter-spacing: -0.02em; }
+  header h1 { font-size: 24px; margin: 0; letter-spacing: -0.02em; line-height: 1.15; }
+  .marke { display: flex; align-items: center; gap: 11px; }
+  .marke img { border-radius: 10px; display: block; }
   header .datum { color: var(--text-secondary); font-size: 14px; }
   button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   .icon-btn { background: var(--surface-2); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; }
@@ -152,19 +155,30 @@
   /* Einrichtung */
   .setup label { display: block; font-size: 14px; color: var(--text-secondary); margin: 12px 0 6px; }
   .setup input { width: 100%; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-primary); border-radius: 12px; padding: 12px; font-size: 16px; }
-  .setup .knopf { width: 100%; margin-top: 16px; background: var(--series-schlaf); color: #fff; border-radius: 14px; padding: 13px; font-weight: 600; }
-  .setup .zweit { background: var(--surface-2); color: var(--text-primary); }
+  .setup .knopf { width: 100%; margin-top: 16px; background: var(--akzent); color: #08130c; border-radius: 14px; padding: 13px; font-weight: 600; }
+  .setup .zweit { background: var(--surface-2); color: var(--text-primary); margin-top: 10px; }
   .fehler { color: #ff8a8a; font-size: 14px; margin-top: 10px; }
   .leer-hinweis { color: var(--text-secondary); text-align: center; padding: 30px 10px; }
   .fuss { color: var(--text-secondary); font-size: 12px; text-align: center; margin-top: 18px; }
+  .leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; justify-content: center; gap: 6px;
+    padding: 6px 14px calc(env(safe-area-inset-bottom) + 6px); background: rgba(14,14,16,0.88);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: 1px solid var(--line); }
+  .leiste button { flex: 1; max-width: 190px; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 0 4px; border-radius: 12px; font-size: 11px; color: var(--text-secondary); }
+  .leiste svg { width: 25px; height: 25px; }
+  .leiste button[aria-current="page"] { color: var(--text-primary); font-weight: 600; }
+  .leiste button[aria-current="page"] svg { color: var(--akzent); }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>Morgenbericht</h1>
-    <div class="datum" id="kopf-datum"></div>
+  <div class="marke">
+    <img src="icon-180.png" alt="" width="40" height="40">
+    <div>
+      <h1>Fitnesscheck</h1>
+      <div class="datum" id="kopf-datum"></div>
+    </div>
   </div>
   <button class="icon-btn" id="btn-einstellungen" aria-label="Einstellungen">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -180,12 +194,14 @@
   <label for="in-token">GitHub-Token</label>
   <input id="in-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…">
   <button class="knopf" id="btn-speichern">Speichern und laden</button>
+  <button class="knopf zweit" id="btn-kopieren" hidden>Token kopieren (für eine Neuinstallation)</button>
   <button class="knopf zweit" id="btn-abmelden" hidden>Token von diesem Gerät löschen</button>
   <div class="fehler" id="setup-fehler" hidden></div>
   <div class="klein" style="margin-top:10px">Token-Rechte: nur dieses Repo · Contents: Read-only · Actions: Read and write.</div>
 </section>
 
 <main id="app" hidden>
+  <div class="tab" data-tab="heute">
   <section class="card" id="heute">
     <div class="ampel">
       <div class="punkt" id="h-punkt" aria-hidden="true"></div>
@@ -224,7 +240,9 @@
   </section>
 
   <div class="kacheln" id="kacheln"></div>
+  </div>
 
+  <div class="tab" data-tab="training" hidden>
   <section class="card" id="fahrplan-karte">
     <div class="wk-kopf">
       <h2 id="wk-name" style="margin:0;white-space:nowrap"></h2>
@@ -233,6 +251,16 @@
     <div class="fahrplan" id="fahrplan"></div>
     <div class="fp-namen" id="fp-namen"></div>
     <div class="klein" id="wk-tage" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Wochenumfang</h2><div class="kennzahl" id="k-woche"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--sport-schwimmen)"></i>Schwimmen</span>
+      <span><i class="balken" style="background:var(--sport-rad)"></i>Rad</span>
+      <span><i class="balken" style="background:var(--sport-lauf)"></i>Lauf</span>
+    </div>
+    <div class="chart-box"><canvas id="c-woche" role="img" aria-label="Trainingsstunden pro Woche nach Sportart"></canvas></div>
   </section>
 
   <section class="card">
@@ -248,15 +276,22 @@
   </section>
 
   <section class="card">
-    <div class="chart-kopf"><h2>Wochenumfang</h2><div class="kennzahl" id="k-woche"></div></div>
-    <div class="legende">
-      <span><i class="balken" style="background:var(--sport-schwimmen)"></i>Schwimmen</span>
-      <span><i class="balken" style="background:var(--sport-rad)"></i>Rad</span>
-      <span><i class="balken" style="background:var(--sport-lauf)"></i>Lauf</span>
-    </div>
-    <div class="chart-box"><canvas id="c-woche" role="img" aria-label="Trainingsstunden pro Woche nach Sportart"></canvas></div>
+    <h2>Letzte Einheiten</h2>
+    <div id="einheiten"></div>
   </section>
 
+  <section class="card" id="vo2-karte">
+    <div class="chart-kopf"><h2>VO2max · 3 Monate</h2><div class="kennzahl" id="k-vo2"></div></div>
+    <div class="chart-box flach"><canvas id="c-vo2" role="img" aria-label="VO2max der letzten drei Monate"></canvas></div>
+  </section>
+
+  <section class="card" id="werte-karte">
+    <h2>Deine Werte von Garmin</h2>
+    <div id="werte"></div>
+  </section>
+  </div>
+
+  <div class="tab" data-tab="koerper" hidden>
   <div class="zeitraum" role="group" aria-label="Zeitraum">
     <button data-tage="14" aria-pressed="false">2 Wochen</button>
     <button data-tage="28" aria-pressed="true">4 Wochen</button>
@@ -271,6 +306,7 @@
       <span><i class="strich"></i>Ziel 7 h</span>
     </div>
     <div class="chart-box"><canvas id="c-schlaf" role="img" aria-label="Schlafdauer pro Nacht"></canvas></div>
+    <div class="klein" style="margin-top:8px">Schlafkonto: Stunden über oder unter 7 h pro Nacht, zusammengezählt über 14 Tage.</div>
   </section>
 
   <section class="card">
@@ -283,21 +319,21 @@
   </section>
 
   <section class="card">
-    <div class="chart-kopf"><h2>Body Battery</h2><div class="kennzahl" id="k-bb"></div></div>
-    <div class="legende">
-      <span><i class="balken" style="background:var(--series-bb)"></i>Höchstwert pro Tag</span>
-      <span><i class="strich"></i>Grenze Gelb (70)</span>
-    </div>
-    <div class="chart-box"><canvas id="c-bb" role="img" aria-label="Body Battery Höchstwert pro Tag"></canvas></div>
-  </section>
-
-  <section class="card">
     <div class="chart-kopf"><h2>Ruhepuls</h2><div class="kennzahl" id="k-puls"></div></div>
     <div class="legende">
       <span><i style="background:var(--series-puls)"></i>Ruhepuls (bpm)</span>
       <span><i class="strich"></i>28-Tage-Schnitt</span>
     </div>
     <div class="chart-box"><canvas id="c-puls" role="img" aria-label="Ruhepuls pro Tag"></canvas></div>
+  </section>
+
+  <section class="card">
+    <div class="chart-kopf"><h2>Body Battery</h2><div class="kennzahl" id="k-bb"></div></div>
+    <div class="legende">
+      <span><i class="balken" style="background:var(--series-bb)"></i>Höchstwert pro Tag</span>
+      <span><i class="strich"></i>Grenze Gelb (70)</span>
+    </div>
+    <div class="chart-box"><canvas id="c-bb" role="img" aria-label="Body Battery Höchstwert pro Tag"></canvas></div>
   </section>
 
   <section class="card">
@@ -308,25 +344,10 @@
     <div class="chart-box"><canvas id="c-last" role="img" aria-label="Trainingsbelastung pro Tag"></canvas></div>
   </section>
 
-  <section class="card" id="vo2-karte">
-    <div class="chart-kopf"><h2>VO2max · 3 Monate</h2><div class="kennzahl" id="k-vo2"></div></div>
-    <div class="chart-box flach"><canvas id="c-vo2" role="img" aria-label="VO2max der letzten drei Monate"></canvas></div>
-  </section>
-
   <section class="card">
     <h2>Was kostet mich was?</h2>
     <div id="kosten"></div>
     <div class="klein" style="margin-top:10px">Werte am Morgen danach, verglichen mit deinen übrigen Tagen. Das zeigt einen Zusammenhang, keinen Beweis.</div>
-  </section>
-
-  <section class="card">
-    <h2>Letzte Einheiten</h2>
-    <div id="einheiten"></div>
-  </section>
-
-  <section class="card" id="werte-karte">
-    <h2>Deine Werte von Garmin</h2>
-    <div id="werte"></div>
   </section>
 
   <section class="card">
@@ -335,8 +356,15 @@
       <div style="overflow-x:auto"><table id="tabelle"></table></div>
     </details>
   </section>
+  </div>
 
   <div class="fuss" id="fuss"></div>
+
+  <nav class="leiste" aria-label="Bereiche">
+    <button data-ziel="heute" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 16.5a8.5 8.5 0 1 1 15 0"/><path d="M7.5 13h2.2l1.3-2 2 4.5 3.5-5"/></svg><span>Heute</span></button>
+    <button data-ziel="training" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 15l2.2 2.2L16 12.5"/></svg><span>Training</span></button>
+    <button data-ziel="koerper" aria-current="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.500 10c0 5.600-7.500 10-7.500 10z"/><path d="M7.500 12.500h2.300l1.200-2 1.800 3.500 1.200-1.500h2.500"/></svg><span>Körper</span></button>
+  </nav>
 </main>
 
 <div class="leer-hinweis" id="laden">Lade Daten …</div>
@@ -377,6 +405,7 @@
 
   let verlauf = {}, bericht = null, profil = {}, notizen = {};
   let tage = Number(speicher.get("zeitraum")) || 28;
+  let bereich = "heute";
   let notizTag = 0, kalTag = null, speicherTimer = null, speichert = false, neuNoetig = false, laeuft = false;
   const geaendert = new Set();
   const charts = {};
@@ -572,24 +601,15 @@
   function zeigeKacheln() {
     const w = bericht?.werte || {};
     const pulsBasis = w.ruhepuls_basis ?? schnitt(feld(tageListe(28), "ruhepuls").slice(0, -1));
-    const n14 = feld(tageListe(14), "schlaf_h").filter((v) => v != null);
-    const konto = n14.length ? n14.reduce((a, v) => a + (v - SCHLAF_ZIEL), 0) : null;
-    const L90 = tageListe(90), vo2 = vo2Reihe(L90);
-    const letzte = [...vo2].reverse().find((v) => v != null) ?? profil.vo2max_lauf ?? null;
-    const frueher = [...vo2.slice(0, 62)].reverse().find((v) => v != null) ?? null;
     const k = [
       { name: "Schlaf", farbe: "--series-schlaf", wert: zahl(w.schlaf_h), einheit: "h",
         vergleich: w.schlaf_7 != null ? `Ø 7 Tage ${zahl(w.schlaf_7)} h` : "" },
-      { name: "Schlafkonto 14 Tage", farbe: "--series-schnitt", wert: konto == null ? "–" : mitVorzeichen(konto, 1), einheit: "h",
-        vergleich: `gegenüber ${SCHLAF_ZIEL} h pro Nacht` },
       { name: "HRV", farbe: "--series-hrv", wert: zahl(w.hrv, 0), einheit: "ms",
         vergleich: w.hrv_basis_tief != null ? `Basis ${zahl(w.hrv_basis_tief, 0)}–${zahl(w.hrv_basis_hoch, 0)}` : "" },
       { name: "Ruhepuls", farbe: "--series-puls", wert: zahl(w.ruhepuls, 0), einheit: "bpm",
         vergleich: w.ruhepuls != null && pulsBasis != null ? `${mitVorzeichen(w.ruhepuls - pulsBasis)} zum Schnitt` : "" },
       { name: "Body Battery", farbe: "--series-bb", wert: zahl(w.bb_max, 0), einheit: "max",
         vergleich: "Gelb unter 70, Rot unter 50" },
-      { name: "VO2max", farbe: "--series-last", wert: zahl(letzte, 0), einheit: "",
-        vergleich: letzte != null && frueher != null ? `${mitVorzeichen(letzte - frueher)} in 4 Wochen` : "aus deinen Läufen" },
     ];
     $("kacheln").innerHTML = k.map((x) => `
       <div class="kachel">
@@ -734,7 +754,9 @@
       linie("7-Tage-Schnitt", gleitend(schlaf, 7), "--series-schnitt", 1, { pointRadius: 0 }),
       referenz("Ziel", SCHLAF_ZIEL, n),
     ], basisOptionen("h", { suggestedMin: 0, suggestedMax: 9 }));
-    $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · 7 Tage <b>${zahl(schnitt(schlaf.slice(-7)))} h</b>`;
+    const n14 = feld(tageListe(14), "schlaf_h").filter((v) => v != null);
+    const konto = n14.length ? n14.reduce((a, v) => a + (v - SCHLAF_ZIEL), 0) : null;
+    $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · Konto <b>${konto == null ? "–" : mitVorzeichen(konto, 1) + " h"}</b>`;
 
     const hrv = feld(L, "hrv");
     const band = "rgba(160,160,170,0.28)";
@@ -867,15 +889,26 @@
     }).join("");
   }
 
+  function zeigeDiagramme() {
+    if (bereich === "training") { zeigeWochen(); zeigeVo2(); }
+    if (bereich === "koerper") { zeigeCharts(); zeigeTabelle(); }
+  }
+  function zeigeBereich(name) {
+    bereich = name;
+    document.querySelectorAll(".tab").forEach((t) => { t.hidden = t.dataset.tab !== name; });
+    document.querySelectorAll(".leiste button").forEach((b) => b.setAttribute("aria-current", b.dataset.ziel === name ? "page" : "false"));
+    window.scrollTo(0, 0);
+    zeigeDiagramme();
+  }
   function zeigeAlles() {
-    zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeKalender(); zeigeWochen(); zeigeCharts();
-    zeigeVo2(); zeigeKosten(); zeigeEinheiten(); zeigeWerte(); zeigeTabelle();
+    zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeKalender();
+    zeigeKosten(); zeigeEinheiten(); zeigeWerte(); zeigeDiagramme();
     $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
   }
 
   // ---------------- Laden ----------------
   function merkeCache() { speicher.set("cache", JSON.stringify({ verlauf, bericht, profil, notizen })); }
-  async function laden() {
+  async function laden(mitAuto = true) {
     if (!zugang().token) { zeigeSetup(); return; }
     $("laden").hidden = !$("app").hidden ? true : false;
     try {
@@ -885,6 +918,7 @@
       merkeCache();
       $("setup").hidden = true; $("app").hidden = false;
       zeigeAlles();
+      if (mitAuto) autoNeu();
     } catch (e) {
       const cache = speicher.get("cache");
       if (cache) {
@@ -907,23 +941,32 @@
     $("in-token").value = "";
     $("in-token").placeholder = token ? "gespeichert – nur zum Ändern neu eintragen" : "github_pat_…";
     $("btn-abmelden").hidden = !token;
+    $("btn-kopieren").hidden = !token;
+    $("btn-kopieren").textContent = "Token kopieren (für eine Neuinstallation)";
     $("setup-fehler").hidden = !fehler;
     $("setup-fehler").textContent = fehler || "";
   }
 
   // ---------------- Neu auswerten ----------------
   const warte = (ms) => new Promise((r) => setTimeout(r, ms));
-  async function neuAuswerten(automatisch = false, notizPaket = null) {
+  function autoNeu() {
+    if (laeuft || geaendert.size || new Date().getHours() < 4) return;
+    if (bericht && bericht.datum === heuteIso() && bericht.vollstaendig) return;
+    if (Date.now() - Number(speicher.get("auto_neu") || 0) < 15 * 60000) return;     // höchstens alle 15 min
+    speicher.set("auto_neu", String(Date.now()));
+    neuAuswerten(true, null, "Hole die Daten von heute");
+  }
+  async function neuAuswerten(automatisch = false, notizPaket = null, text = null) {
     if (laeuft) { if (automatisch) neuNoetig = true; return false; }
     let erfolg = false;
     laeuft = true;
     const knopf = $("btn-neu"), status = $("neu-status");
     const { repo } = zugang();
-    const was = automatisch ? "Passe Empfehlung an" : "Holt Garmin-Daten";
+    const was = text || (automatisch ? "Passe Empfehlung an" : "Holt Garmin-Daten");
     knopf.disabled = true;
     const start = Date.now();
     try {
-      status.textContent = automatisch ? "Passe Empfehlung an …" : "Starte Auswertung …";
+      status.textContent = automatisch ? was + " …" : "Starte Auswertung …";
       await gh(`/repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ref: "main", inputs: notizPaket ? { push: "false", notiz: JSON.stringify(notizPaket) } : { push: "false" } }),
@@ -942,7 +985,7 @@
       if (lauf.conclusion !== "success") throw new Error("Auswertung fehlgeschlagen. Details unter Actions im Repo.");
       status.textContent = "Lade neue Daten …";
       await warte(2500);
-      await laden();
+      await laden(false);
       status.textContent = "Aktualisiert um " + new Date().toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" });
       erfolg = true;
     } catch (e) {
@@ -974,6 +1017,19 @@
     if (!t) return;
     kalTag = kalTag === t ? null : t;
     zeigeKalender();
+  });
+  document.querySelectorAll(".leiste button").forEach((b) => b.addEventListener("click", () => zeigeBereich(b.dataset.ziel)));
+  $("btn-kopieren").addEventListener("click", async () => {
+    const token = zugang().token, knopf = $("btn-kopieren");
+    let ok = false;
+    try { await navigator.clipboard.writeText(token); ok = true; } catch {
+      const feld = document.createElement("textarea");
+      feld.value = token; feld.setAttribute("readonly", ""); feld.style.position = "fixed"; feld.style.opacity = "0";
+      document.body.append(feld); feld.select();
+      try { ok = document.execCommand("copy"); } catch { ok = false; }
+      feld.remove();
+    }
+    knopf.textContent = ok ? "Kopiert ✓ – in der neuen App einfügen" : "Kopieren nicht möglich";
   });
   document.querySelectorAll(".zeitraum button").forEach((b) => b.addEventListener("click", () => {
     tage = Number(b.dataset.tage); speicher.set("zeitraum", String(tage)); zeigeCharts(); zeigeTabelle();
