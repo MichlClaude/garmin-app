@@ -68,6 +68,43 @@
   .plan ol { margin: 10px 0 0; padding-left: 20px; }
   .plan li { margin: 4px 0; font-size: 15px; }
   .plan .klein { margin-top: 10px; }
+  .plan-kurz { font-size: 15px; color: var(--text-secondary); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .teile { margin-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .teil { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-1); align-items: baseline; }
+  .teil .t-name { grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .teil .t-was { font-size: 16px; font-weight: 600; }
+  .teil .t-pace { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+  .teil .t-pace small { font-weight: 400; color: var(--text-secondary); font-size: 12px; margin-left: 2px; }
+  .teil .t-mehr { grid-column: 1 / -1; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+  .teil.haupt { border-left: 3px solid var(--akzent); padding-top: 12px; padding-bottom: 12px; }
+  .teil.haupt .t-was, .teil.haupt .t-pace { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+  .plan .tipp { margin-top: 10px; font-size: 14px; line-height: 1.45; }
+  details.warum { margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+  details.warum summary { cursor: pointer; list-style: none; font-weight: 600; padding: 4px 0; }
+  details.warum summary::-webkit-details-marker { display: none; }
+  details.warum summary::before { content: "▸ "; }
+  details.warum[open] summary::before { content: "▾ "; }
+  details.warum ul { margin: 4px 0 0; padding-left: 18px; line-height: 1.45; }
+  .c-kurz { font-size: 16px; line-height: 1.4; font-weight: 600; }
+  .c-text { font-size: 14px; line-height: 1.5; color: var(--text-secondary); margin-top: 8px; }
+  .c-lauf { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.45; }
+  .note { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; border: 1.5px solid var(--neutral); color: var(--text-primary); white-space: nowrap; }
+  .note.gut { border-color: var(--good); }
+  .note.mittel { border-color: var(--warning); }
+  .note.schlecht { border-color: var(--critical); }
+  .dreier { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+  .dreier > div { background: var(--surface-2); border-radius: 12px; padding: 10px 10px 9px; min-width: 0; }
+  .dreier .d-name { font-size: 12px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dreier .d-wert { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .dreier .d-mehr { font-size: 12px; color: var(--text-secondary); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pace-zeile { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 9px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .pace-zeile .p-name { font-size: 15px; }
+  .pace-zeile .p-wert { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  .pace-zeile .p-wert small { font-size: 12px; font-weight: 400; color: var(--text-secondary); }
+  .pace-zeile .p-mehr { font-size: 12.5px; color: var(--text-secondary); }
+  .pace-zeile .p-best { font-size: 12.5px; color: var(--text-secondary); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .unter-titel { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .e-note { font-size: 13px; color: var(--text-secondary); line-height: 1.4; margin-top: 5px; }
   .prio { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--akzent); margin-bottom: 4px; }
   .plan.zwei { margin-top: 8px; background: none; border: 1.5px solid var(--line); }
   .plan.zwei summary { list-style: none; cursor: pointer; display: block; }
@@ -256,8 +293,11 @@
     <div class="plan">
       <div class="prio" id="p-prio" hidden>Prio 1</div>
       <div class="plan-kopf"><div class="plan-titel" id="p-titel"></div><div class="plan-dauer" id="p-dauer"></div></div>
+      <div class="plan-kurz" id="p-kurz" hidden></div>
+      <div class="teile" id="p-teile" hidden></div>
       <ol id="p-ablauf"></ol>
-      <div class="klein" id="p-warum"></div>
+      <div class="tipp" id="p-tipp" hidden></div>
+      <details class="warum" id="p-warum-box" hidden><summary>Warum diese Einheit?</summary><ul id="p-warum"></ul></details>
       <div class="schwimm" id="p-schwimm" hidden></div>
     </div>
     <details class="plan zwei" id="p2" hidden>
@@ -276,6 +316,20 @@
       Neu auswerten
     </button>
     <div class="aktion-status" id="neu-status" aria-live="polite"></div>
+  </section>
+
+  <section class="card" id="coach-karte" hidden>
+    <div class="chart-kopf"><h2>Coach</h2><div class="kennzahl" id="k-coach"></div></div>
+    <div class="c-kurz" id="c-kurz"></div>
+    <div class="c-text" id="c-text"></div>
+    <div class="c-lauf" id="c-lauf" hidden></div>
+  </section>
+
+  <section class="card" id="jetzt-karte" hidden>
+    <div class="chart-kopf"><h2>Jetzt</h2><div class="kennzahl" id="k-jetzt"></div></div>
+    <div class="dreier" id="jetzt-werte"></div>
+    <div class="satz" id="jetzt-satz"></div>
+    <div class="klein">So aktuell wie der letzte Sync deiner Uhr. Der Vorschlag vom Morgen ändert sich dadurch nicht.</div>
   </section>
 
   <section class="card" id="eingabe">
@@ -308,6 +362,15 @@
     <div class="fp-namen" id="fp-namen"></div>
     <div class="fp-jetzt" id="fp-jetzt"></div>
     <div class="klein" id="wk-tage" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card" id="form-karte" hidden>
+    <div class="chart-kopf"><h2>Form und Paces</h2><div class="kennzahl" id="k-form"></div></div>
+    <div class="satz" id="form-satz"></div>
+    <div id="paces"></div>
+    <div class="chart-kopf" style="margin-top:16px"><span class="unter-titel" id="form-chart-titel">Tempo bei Puls 145</span><div class="kennzahl" id="k-pulspace"></div></div>
+    <div class="chart-box" style="height:150px"><canvas id="c-form" role="img" aria-label="Lauftempo bei gleichem Puls, pro Woche"></canvas></div>
+    <div class="klein" id="form-gruende" style="margin-top:8px"></div>
   </section>
 
   <section class="card" id="lang-karte" hidden>
@@ -554,7 +617,12 @@
     const b = bericht;
     const heute = heuteIso();
     $("kopf-datum").textContent = new Date().toLocaleDateString("de-AT", { weekday: "long", day: "numeric", month: "long" });
-    const liste = (zeilen) => { $("p-ablauf").innerHTML = zeilen.map((z) => `<li>${esc(z)}</li>`).join(""); };
+    const liste = (zeilen) => { $("p-ablauf").hidden = false; $("p-ablauf").innerHTML = zeilen.map((z) => `<li>${esc(z)}</li>`).join(""); };
+    const warum = (gruende) => {
+      $("p-warum-box").hidden = !gruende?.length;
+      $("p-warum").innerHTML = (gruende || []).map((g) => `<li>${esc(g)}</li>`).join("");
+    };
+    $("p-kurz").hidden = true; $("p-teile").hidden = true; $("p-tipp").hidden = true; warum([]);
     if (!b) {
       $("h-punkt").style.background = css("--neutral"); $("h-punkt").textContent = "?";
       $("h-titel").textContent = "Noch kein Bericht";
@@ -573,17 +641,23 @@
     if (!farbe) {
       $("p-titel").textContent = "Noch keine Empfehlung"; $("p-dauer").textContent = "";
       liste(["Garmin Connect öffnen, damit die Uhr synchronisiert.", "Danach auf „Neu auswerten“ tippen."]);
-      $("p-warum").textContent = "";
     } else if (plan) {
       $("p-titel").textContent = plan.titel;
       $("p-dauer").textContent = plan.dauer_min ? plan.dauer_min + " min" : "";
-      liste(plan.ablauf || []);
-      $("p-warum").textContent = plan.warum?.length ? "Warum: " + plan.warum.join(" · ") : "";
+      const mehr = [plan.kurz, plan.km ? `${zahl(plan.km)} km` : ""].filter(Boolean).join(" · ");
+      $("p-kurz").hidden = !mehr; $("p-kurz").textContent = mehr;
+      if (plan.teile?.length) {
+        $("p-teile").hidden = false; $("p-ablauf").hidden = true;
+        $("p-teile").innerHTML = plan.teile.map(teilHtml).join("");
+        const tipp = (plan.ablauf || []).slice(-1)[0] || "";
+        $("p-tipp").hidden = !tipp; $("p-tipp").textContent = tipp;
+      } else liste(plan.ablauf || []);
+      warum(plan.warum);
       $("p-schwimm").hidden = !plan.schwimm_hinweis; $("p-schwimm").textContent = plan.schwimm_hinweis || "";
       zweite = plan.alternative || null;
     } else {
       $("p-titel").textContent = "Empfehlung"; $("p-dauer").textContent = "";
-      liste([b.empfehlung || ""]); $("p-warum").textContent = "";
+      liste([b.empfehlung || ""]);
     }
     $("p-prio").hidden = !zweite;
     $("p2").hidden = !zweite;
@@ -608,6 +682,51 @@
       c.textContent = `${r.regel} +${r.punkte}`;
       g.append(c);
     }
+  }
+
+  function teilHtml(t) {
+    const haupt = t.name === "Hauptteil";
+    const mehr = [t.zeit, t.pause ? "Pause " + t.pause : "", t.puls].filter(Boolean).join(" · ");
+    return `<div class="teil${haupt ? " haupt" : ""}">
+      <div class="t-name">${esc(t.name)}</div>
+      <div class="t-was">${esc(t.was)}</div><div class="t-pace">${esc(t.pace)}<small>/km</small></div>
+      ${mehr ? `<div class="t-mehr">${esc(mehr)}</div>` : ""}
+      ${(t.zeilen || []).map((z) => `<div class="t-mehr">${esc(z)}</div>`).join("")}</div>`;
+  }
+  const mmss = (x) => `${Math.floor(Math.round(x) / 60)}:${String(Math.round(x) % 60).padStart(2, "0")}`;
+  const hmm = (sek) => { const m = Math.round(sek / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`; };
+  const noteKlasse = (n) => (n >= 8 ? "gut" : n >= 6 ? "mittel" : "schlecht");
+  const noteHtml = (n) => `<span class="note ${noteKlasse(n)}">${n}/10</span>`;
+
+  // ---------------- Coach und Jetzt ----------------
+  function zeigeCoach() {
+    const liste = bericht?.coach || [];
+    const heute = heuteIso();
+    const e = liste[liste.length - 1];
+    const frisch = e && (e.datum === heute || e.datum === plusTage(heute, -1));
+    $("coach-karte").hidden = !frisch;
+    if (!frisch) return;
+    $("k-coach").textContent = `${e.datum === heute ? "heute" : "gestern"} ${e.zeit || ""} · Claude`;
+    $("c-kurz").textContent = e.kurz || "";
+    $("c-text").textContent = e.text || ""; $("c-text").hidden = !e.text;
+    const b = [...liste].reverse().find((x) => x.bewertung && (x.datum === heute || x.datum === plusTage(heute, -1)))?.bewertung;
+    $("c-lauf").hidden = !b;
+    if (b) $("c-lauf").innerHTML = `${noteHtml(b.note)} <b>Lauf vom ${wt(b.datum)} ${kurz(b.datum)}</b>${b.text ? "<br>" + esc(b.text) : ""}`;
+  }
+  function zeigeJetzt() {
+    const j = bericht?.jetzt;
+    const da = !!j && bericht.datum === heuteIso() && (j.schritte != null || j.bb != null);
+    $("jetzt-karte").hidden = !da;
+    if (!da) return;
+    const tausend = (x) => Math.round(x).toLocaleString("de-AT");
+    $("k-jetzt").textContent = "Stand " + bericht.erstellt.slice(11, 16);
+    const feld = (name, wert, mehr) => `<div><div class="d-name">${name}</div><div class="d-wert">${wert}</div><div class="d-mehr">${mehr}</div></div>`;
+    $("jetzt-werte").innerHTML =
+      feld("Schritte", j.schritte != null ? tausend(j.schritte) : "–", j.schritte_gestern != null ? `gestern ${tausend(j.schritte_gestern)}` : "")
+      + feld("Body Battery", j.bb != null ? zahl(j.bb, 0) : "–", j.bb_max != null ? `heute max ${zahl(j.bb_max, 0)}` : "")
+      + feld("Stress", j.stress != null ? zahl(j.stress, 0) : "–", j.stress == null ? "" : j.stress < 26 ? "ruhig" : j.stress < 51 ? "niedrig" : j.stress < 76 ? "mittel" : "hoch");
+    const s = $("jetzt-satz");
+    s.className = "satz" + (j.anstrengend ? " mittel" : ""); s.textContent = j.satz || ""; s.hidden = !j.satz;
   }
 
   // ---------------- Eingabe: Gefühl und Besonderes ----------------
@@ -710,19 +829,8 @@
         <div class="name"><i style="background:var(${x.farbe})"></i>${x.name}</div>
         <div class="wert">${x.wert}<small>${x.einheit}</small></div>
         <div class="vergleich">${x.vergleich}</div>
-      </div>`).join("") + schritteKachel(heuteT);
+      </div>`).join("");
   }
-  function schritteKachel(t) {
-    const heute = num(t, "schritte"), gestern = num(plusTage(t, -1), "schritte");
-    const stand = bericht?.erstellt ? `Stand ${esc(bericht.erstellt.slice(11, 16))}` : "";
-    const tausend = (x) => Math.round(x).toLocaleString("de-AT");
-    return `<div class="kachel breit">
-        <div><div class="name"><i style="background:var(--text-secondary)"></i>Schritte heute</div>
-        <div class="wert">${heute != null ? tausend(heute) : "–"}</div></div>
-        <div class="vergleich">${[heute == null ? "noch keine Daten" : "", stand, gestern != null ? `gestern ${tausend(gestern)}` : ""].filter(Boolean).join("<br>")}</div>
-      </div>`;
-  }
-
   // ---------------- Fahrplan bis zum Wettkampf ----------------
   function zeigeFahrplan() {
     const b = bericht;
@@ -758,6 +866,44 @@
         + (naechster ? `<div class="klein" style="margin-top:6px">Danach: ${esc(naechster.name)} ab ${kurz(naechster.von)}</div>` : "")
       : "";
     $("wk-tage").textContent = bis >= 0 ? `Marathontempo für unter 3 h: ${fp.marathontempo || "4:15"} /km. Pause gibt es nur bei Rot, „Erledigt“ oder „Krank“, bei Gelb kommt die leichte Variante.` : "";
+  }
+
+  // ---------------- Form und Paces ----------------
+  function zeigeForm() {
+    const f = bericht?.form;
+    $("form-karte").hidden = !f?.paces;
+    if (!f?.paces) return;
+    const p = f.paces, r = f.paces_ref || {};
+    $("k-form").innerHTML = `<b>${Math.round(f.faktor * 100)} %</b> deiner Bestform`;
+    const luecke = f.marathon_prognose_s - f.marathon_ziel_s;
+    const s = $("form-satz");
+    s.className = "satz " + (luecke <= 0 ? "gut" : luecke <= 420 ? "mittel" : "");
+    s.textContent = `Marathon aktuell rund ${hmm(f.marathon_prognose_s)} h, in Bestform ${hmm(f.marathon_bestform_s)} h. Ziel: unter 3:00 h.`;
+    const zeile = (name, mehr, wert, best) => `<div class="pace-zeile"><div class="p-name">${name}</div><div class="p-wert">${wert}<small> /km</small></div>
+      <div class="p-mehr">${mehr}</div><div class="p-best">${best ? "Bestform " + best : ""}</div></div>`;
+    $("paces").innerHTML =
+      zeile("Locker", "Zone 2, der Puls entscheidet", `${mmss(p.locker_von)}–${mmss(p.locker_bis)}`, "")
+      + zeile("Marathontempo", "für unter 3 h brauchst du 4:15", mmss(p.marathon), r.marathon ? mmss(r.marathon) : "")
+      + zeile("Schwelle", "zügig, kurze Sätze gehen noch", mmss(p.schwelle), r.schwelle ? mmss(r.schwelle) : "")
+      + zeile("Intervalle", "1000er und 1200er", mmss(p.intervall), r.intervall ? mmss(r.intervall) : "")
+      + zeile("400er", "kurz und schnell", mmss(p.schnell), r.schnell ? mmss(r.schnell) : "");
+    const pp = f.puls_pace;
+    $("form-chart-titel").textContent = `Tempo bei Puls ${pp?.puls || 145} · pro Woche`;
+    $("k-pulspace").innerHTML = pp ? `jetzt <b>${mmss(pp.jetzt)}</b>${pp.ref ? ` · Bestform <b>${mmss(pp.ref)}</b>` : ""}` : "";
+    $("form-gruende").textContent = `Ausgangspunkt: ${f.ref} ` + (f.gruende?.length ? "Abzüge und Stand: " + f.gruende.join(" · ") + "." : "");
+  }
+  function zeigeFormChart() {
+    const f = bericht?.form;
+    if (!f?.wochen?.some((w) => w.pace != null)) return;
+    const L = f.wochen.map((w) => w.woche);
+    const werte = f.wochen.map((w) => w.pace).filter((x) => x != null);
+    const unten = Math.floor(Math.min(...werte) / 10) * 10 - 10, oben = Math.ceil(Math.max(...werte) / 10) * 10 + 10;
+    const opt = basisOptionen("", { reverse: true, min: unten, max: oben,
+      ticks: { color: css("--text-secondary"), padding: 6, stepSize: oben - unten > 60 ? 20 : 10, font: { size: 11 }, callback: (v) => mmss(v) } },
+      { notiz: false, titel: (l) => "Woche ab " + kurz(l) });
+    const reihe = linie("Tempo", f.wochen.map((w) => w.pace), "--sport-lauf", 0, { spanGaps: true, pointRadius: 3 });
+    reihe._text = (v) => mmss(v) + " /km";
+    zeichne("c-form", L, [reihe], opt);
   }
 
   // ---------------- Langer Lauf in Wellen ----------------
@@ -1105,6 +1251,7 @@
       const gemacht = einheitenVon(t).map((a) => `${sportName(a.art)} ${a.min ?? "?"} min`).join(" + ");
       return `<div class="reihe bilanz-zeile">
         <div class="b-kopf"><span>${esc(v.soll.titel || v.plan || "")}</span><span class="wann">${wt(t)}, ${kurz(t)}</span></div>
+        ${v.soll.kurz && ["schwelle", "intervalle", "marathontempo"].includes(v.soll.art) ? `<div class="wann">${esc(v.soll.kurz)}</div>` : ""}
         ${v.soll2 ? `<div class="wann">oder ${esc(v.soll2.titel)}</div>` : ""}
         <div class="b-status"><b style="color:var(${x.farbe})">${x.zeichen}</b> ${esc(x.text)}${gemacht ? " · " + esc(gemacht) : ""}</div></div>`;
     }).join("");
@@ -1112,7 +1259,6 @@
   function tempoText(a) {
     const sek = a.sek || (a.min ? a.min * 60 : null), meter = a.meter || (a.km ? a.km * 1000 : null);
     if (!sek || !meter) return "";
-    const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`.replace(/:60$/, ":59");
     if (a.gruppe === "lauf") return `${mmss(sek / (meter / 1000))} /km`;
     if (a.gruppe === "rad") return `${zahl(meter / sek * 3.6)} km/h`;
     if (a.gruppe === "schwimmen") return `${mmss(sek / (meter / 100))} /100 m`;
@@ -1120,13 +1266,17 @@
   }
   function zeigeEinheiten() {
     const zeilen = [];
+    const noteGezeigt = new Set();
     for (const t of tageListe(21).reverse()) {
       for (const a of einheitenVon(t)) {
         const tempo = tempoText(a);
         const oben = [a.km ? `${zahl(a.km)} km` : "", tempo].filter(Boolean).join(" · ");
         const rechts = [oben, a.hf ? `Ø ${zahl(a.hf, 0)} bpm` : (a.last != null ? `Last ${zahl(a.last, 0)}` : "")].filter(Boolean);
-        zeilen.push(`<div class="reihe"><div>${esc(sportName(a.art))} ${a.sek ? dauer(a.sek / 60) : (a.min ?? "?") + " min"}<div class="wann">${wt(t)}, ${kurz(t)}${a.start ? " · " + esc(a.start) : ""}</div></div>
-          <div class="rechts">${rechts.join("<br>")}</div></div>`);
+        const n = a.gruppe === "lauf" && !noteGezeigt.has(t) ? verlauf[t]?.note : null;
+        if (n) noteGezeigt.add(t);
+        zeilen.push(`<div class="reihe" style="flex-wrap:wrap"><div>${esc(sportName(a.art))} ${a.sek ? dauer(a.sek / 60) : (a.min ?? "?") + " min"}<div class="wann">${wt(t)}, ${kurz(t)}${a.start ? " · " + esc(a.start) : ""}</div></div>
+          <div class="rechts">${rechts.join("<br>")}</div>
+          ${n ? `<div class="e-note" style="flex-basis:100%">${noteHtml(n.note)} ${esc((n.text || "").replace(/^[^.]*\. /, ""))}${n.quelle === "coach" ? " · Coach" : ""}</div>` : ""}</div>`);
       }
     }
     if (!zeilen.length) {   // Daten vom alten Skript ohne Einzelheiten
@@ -1155,7 +1305,7 @@
     $("werte").innerHTML = zeilen.join("");
   }
   function zeigeDiagramme() {
-    if (bereich === "training") { zeigeWochen(); zeigeVo2(); }
+    if (bereich === "training") { zeigeFormChart(); zeigeWochen(); zeigeVo2(); }
     if (bereich === "koerper") zeigeCharts();
   }
   function zeigeBereich(name) {
@@ -1166,7 +1316,7 @@
     zeigeDiagramme();
   }
   function zeigeAlles() {
-    zeigeHeute(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeLang(); zeigeKalender();
+    zeigeHeute(); zeigeCoach(); zeigeJetzt(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeForm(); zeigeLang(); zeigeKalender();
     zeigeKosten(); zeigeBilanz(); zeigeEinheiten(); zeigeWerte(); zeigeEinstellungen(); zeigeDiagramme();
     $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
   }
