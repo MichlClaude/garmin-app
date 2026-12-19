@@ -658,9 +658,10 @@
       $("p-kurz").hidden = !mehr; $("p-kurz").textContent = mehr;
       if (plan.art === "erledigt") {                      // nach dem Training: was gemacht wurde, statt Füllsätzen
         const v = verlauf[b.datum] || {}, n = v.note;
-        $("p-titel").textContent = "Erledigt";
+        const gemacht = einheitenVon(b.datum), einzeln = gemacht.length === 1;
+        $("p-titel").textContent = einzeln ? `${sportName(gemacht[0].art)} erledigt` : "Erledigt";
         $("p-dauer").innerHTML = n ? noteHtml(n.note) : "";
-        const was = einheitenVon(b.datum).map((a) => [`${sportName(a.art)} ${a.sek ? dauer(a.sek / 60) : (a.min ?? "?") + " min"}`,
+        const was = gemacht.map((a) => [`${einzeln ? "" : sportName(a.art) + " "}${a.sek ? dauer(a.sek / 60) : (a.min ?? "?") + " min"}`,
           a.km ? `${zahl(a.km)} km` : "", tempoText(a), a.hf ? `Ø ${zahl(a.hf, 0)}` : ""].filter(Boolean).join(" · ")).join(" + ");
         $("p-kurz").hidden = !was; $("p-kurz").textContent = was;
         $("p-ablauf").hidden = true;
