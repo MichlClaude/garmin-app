@@ -106,6 +106,13 @@
   .kachel .wert { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; }
   .kachel .wert small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
   .kachel .vergleich { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .kachel.breit { grid-column: span 2; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .kachel.breit .vergleich { text-align: right; }
+  .satz { font-size: 14px; line-height: 1.4; margin: 2px 0 10px; padding-left: 10px; border-left: 3px solid var(--surface-3); }
+  .satz.gut { border-left-color: var(--good); }
+  .satz.mittel { border-left-color: var(--warning); }
+  .satz.schlecht { border-left-color: var(--critical); }
+  .satz .wann { color: var(--text-secondary); }
 
   /* Fahrplan */
   .wk-kopf { display: flex; justify-content: space-between; align-items: baseline; }
@@ -349,24 +356,26 @@
 
   <div class="tab" data-tab="koerper" hidden>
   <div class="zeitraum" role="group" aria-label="Zeitraum">
-    <button data-tage="14" aria-pressed="false">2 Wochen</button>
-    <button data-tage="28" aria-pressed="true">4 Wochen</button>
+    <button data-tage="14" aria-pressed="true">2 Wochen</button>
+    <button data-tage="28" aria-pressed="false">4 Wochen</button>
     <button data-tage="90" aria-pressed="false">3 Monate</button>
   </div>
 
   <section class="card">
     <div class="chart-kopf"><h2>Schlaf</h2><div class="kennzahl" id="k-schlaf"></div></div>
+    <div class="satz" id="s-schlaf" aria-live="polite"></div>
     <div class="legende">
       <span><i class="balken" style="background:var(--series-schlaf)"></i>Stunden pro Nacht</span>
       <span><i style="background:var(--series-schnitt)"></i>7-Tage-Schnitt</span>
       <span><i class="strich"></i>Ziel 7 h</span>
     </div>
     <div class="chart-box"><canvas id="c-schlaf" role="img" aria-label="Schlafdauer pro Nacht"></canvas></div>
-    <div class="klein" style="margin-top:8px">Schlafkonto: Stunden über oder unter 7 h pro Nacht, zusammengezählt über 14 Tage.</div>
+    <div class="klein" style="margin-top:8px">Tipp auf einen Tag zeigt den Satz zu diesem Tag. Schlafkonto: Stunden über oder unter 7 h pro Nacht, zusammengezählt über 14 Tage.</div>
   </section>
 
   <section class="card">
     <div class="chart-kopf"><h2>HRV</h2><div class="kennzahl" id="k-hrv"></div></div>
+    <div class="satz" id="s-hrv" aria-live="polite"></div>
     <div class="legende">
       <span><i style="background:var(--series-hrv)"></i>HRV letzte Nacht (ms)</span>
       <span><i class="band" style="background:rgba(160,160,170,0.28)"></i>Garmin-Basisbereich</span>
@@ -376,6 +385,7 @@
 
   <section class="card">
     <div class="chart-kopf"><h2>Ruhepuls</h2><div class="kennzahl" id="k-puls"></div></div>
+    <div class="satz" id="s-puls" aria-live="polite"></div>
     <div class="legende">
       <span><i style="background:var(--series-puls)"></i>Ruhepuls (bpm)</span>
       <span><i class="strich"></i>28-Tage-Schnitt</span>
@@ -385,6 +395,7 @@
 
   <section class="card">
     <div class="chart-kopf"><h2>Belastung</h2><div class="kennzahl" id="k-last"></div></div>
+    <div class="satz" id="s-last" aria-live="polite"></div>
     <div class="legende">
       <span><i class="balken" style="background:var(--series-last)"></i>Belastung pro Tag</span>
     </div>
@@ -445,7 +456,7 @@
   const GRUPPE_NAME = { schwimmen: "Schwimmen", rad: "Rad", lauf: "Lauf" };
 
   let verlauf = {}, bericht = null, profil = {}, notizen = {};
-  let tage = Number(speicher.get("zeitraum")) || 28;
+  let tage = Number(speicher.get("zeitraum")) || 14;
   let bereich = "heute", einstWunsch = null, setupOffen = false;
   let notizTag = 0, kalTag = null, speicherTimer = null, speichert = false, neuNoetig = false, laeuft = false;
   const geaendert = new Set();
@@ -670,6 +681,8 @@
   function zeigeKacheln() {
     const w = bericht?.werte || {};
     const pulsBasis = w.ruhepuls_basis ?? schnitt(feld(tageListe(28), "ruhepuls").slice(0, -1));
+    const heuteT = bericht?.datum || heuteIso();
+    const bbJetzt = num(heuteT, "bb_jetzt");
     const k = [
       { name: "Schlaf", farbe: "--series-schlaf", wert: zahl(w.schlaf_h), einheit: "h",
         vergleich: w.schlaf_7 != null ? `Ø 7 Tage ${zahl(w.schlaf_7)} h` : "" },
@@ -678,14 +691,24 @@
       { name: "Ruhepuls", farbe: "--series-puls", wert: zahl(w.ruhepuls, 0), einheit: "bpm",
         vergleich: w.ruhepuls != null && pulsBasis != null ? `${mitVorzeichen(w.ruhepuls - pulsBasis)} zum Schnitt` : "" },
       { name: "Body Battery", farbe: "--series-bb", wert: zahl(w.bb_max, 0), einheit: "max",
-        vergleich: "Gelb unter 70, Rot unter 50" },
+        vergleich: bbJetzt != null ? `jetzt ${zahl(bbJetzt, 0)}` : "Gelb unter 70, Rot unter 50" },
     ];
     $("kacheln").innerHTML = k.map((x) => `
       <div class="kachel">
         <div class="name"><i style="background:var(${x.farbe})"></i>${x.name}</div>
         <div class="wert">${x.wert}<small>${x.einheit}</small></div>
         <div class="vergleich">${x.vergleich}</div>
-      </div>`).join("");
+      </div>`).join("") + schritteKachel(heuteT);
+  }
+  function schritteKachel(t) {
+    const heute = num(t, "schritte"), gestern = num(plusTage(t, -1), "schritte");
+    const stand = bericht?.erstellt ? `Stand ${esc(bericht.erstellt.slice(11, 16))}` : "";
+    const tausend = (x) => Math.round(x).toLocaleString("de-AT");
+    return `<div class="kachel breit">
+        <div><div class="name"><i style="background:var(--text-secondary)"></i>Schritte heute</div>
+        <div class="wert">${heute != null ? tausend(heute) : "–"}</div></div>
+        <div class="vergleich">${[heute == null ? "noch keine Daten" : "", stand, gestern != null ? `gestern ${tausend(gestern)}` : ""].filter(Boolean).join("<br>")}</div>
+      </div>`;
   }
 
   // ---------------- Fahrplan bis zum Wettkampf ----------------
@@ -855,6 +878,81 @@
     charts[id] = new Chart($(id), { data: { labels, datasets }, options: optionen, plugins: [markerPlugin] });
   }
 
+  // ---------------- Ein Satz pro Wert ----------------
+  const gewaehlt = { schlaf: null, hrv: null, puls: null, last: null };
+  const nachtName = (t) => (t === (bericht?.datum || heuteIso()) ? "Letzte Nacht" : `Nacht auf ${wt(t)} ${kurz(t)}`);
+  const tagName = (t) => (t === (bericht?.datum || heuteIso()) ? "Heute" : `${wt(t)} ${kurz(t)}`);
+  function pulsBasisVon(t) { return schnitt(Array.from({ length: 28 }, (_, i) => num(plusTage(t, -i - 1), "ruhepuls"))); }
+  function satzSchlaf(t, neuester) {
+    const h = num(t, "schlaf_h");
+    if (h == null) return ["", `${nachtName(t)}: keine Schlafdaten.`];
+    let s = h < 6 ? ["schlecht", "Zu wenig Schlaf. Heute eher locker und früh ins Bett."]
+      : h < SCHLAF_ZIEL ? ["mittel", "Etwas knapp. Training geht, heute Abend früher schlafen."]
+      : ["gut", "Genug geschlafen, gute Basis fürs Training."];
+    if (neuester) {
+      const k = feld(tageListe(14), "schlaf_h").filter((v) => v != null).reduce((a, v) => a + (v - SCHLAF_ZIEL), 0);
+      if (k <= -5) s = [s[0] === "gut" ? "mittel" : s[0], `${s[1]} Schlafkonto ${mitVorzeichen(k, 1)} h: ein paar frühe Nächte holen das auf.`];
+    }
+    return [s[0], `${nachtName(t)} ${zahl(h)} h. ${s[1]}`];
+  }
+  function satzHrv(t) {
+    const v = num(t, "hrv"), tief = num(t, "hrv_basis_tief"), hoch = num(t, "hrv_basis_hoch"), niedrig = num(t, "hrv_niedrig_bis");
+    if (v == null) return ["", `${nachtName(t)}: keine HRV-Messung.`];
+    const s = niedrig != null && v <= niedrig ? ["schlecht", "Deutlich unter deinem Normalbereich: Körper ist belastet, heute nur locker."]
+      : tief != null && v < tief ? ["mittel", "Unter deinem Normalbereich: Erholung fehlt noch, hart nur, wenn du dich gut fühlst."]
+      : hoch != null && v > hoch ? ["gut", "Über deinem Normalbereich: meist ein Zeichen guter Erholung."]
+      : tief != null ? ["gut", "Im Normalbereich: gut erholt."] : ["", "Noch kein Normalbereich von Garmin."];
+    return [s[0], `${nachtName(t)} ${zahl(v, 0)} ms. ${s[1]}`];
+  }
+  function satzPuls(t) {
+    const v = num(t, "ruhepuls"), b = pulsBasisVon(t);
+    if (v == null) return ["", `${tagName(t)}: kein Ruhepuls.`];
+    if (b == null) return ["", `${tagName(t)} ${zahl(v, 0)} bpm.`];
+    const d = v - b;
+    const s = d >= 7 ? ["schlecht", `Deutlich höher als sonst (${mitVorzeichen(d, 0)}): Infekt oder Müdigkeit möglich, heute locker.`]
+      : d >= 4 ? ["mittel", `Etwas höher als sonst (${mitVorzeichen(d, 0)}): im Auge behalten.`]
+      : d <= -3 ? ["gut", "Niedriger als sonst: gut erholt."] : ["gut", "Im normalen Bereich."];
+    return [s[0], `${tagName(t)} ${zahl(v, 0)} bpm. ${s[1]}`];
+  }
+  function satzLast(t) {
+    if (t == null) {
+      const w7 = bericht?.werte?.last_7, ws = bericht?.werte?.last_woche_schnitt;
+      if (w7 == null || !ws) return ["", ""];
+      const q = w7 / ws;
+      const s = q >= 1.5 ? ["schlecht", "deutlich mehr als sonst. Gute Nächte und lockere Tage einplanen."]
+        : q >= 1.2 ? ["mittel", "etwas mehr als sonst. Passt, solange Schlaf und HRV mitspielen."]
+        : q < 0.7 ? ["gut", "weniger als sonst. Da ist Luft für mehr."] : ["gut", "im üblichen Rahmen."];
+      return [s[0], `Letzte 7 Tage ${zahl(q * 100, 0)} % deiner normalen Woche: ${s[1]}`];
+    }
+    const v = num(t, "belastung"), akt = einheitenVon(t);
+    if (!v && !akt.length) return ["", `${tagName(t)}: kein Training, Erholungstag.`];
+    const tage28 = Array.from({ length: 28 }, (_, i) => num(plusTage(t, -i - 1), "belastung")).filter((x) => x > 0);
+    const m = schnitt(tage28);
+    const was = akt.map((a) => `${sportName(a.art)} ${a.min ?? ""} min`.trim()).join(", ");
+    const art = v && m ? (v >= 1.5 * m ? "harter Tag" : v <= 0.6 * m ? "leichter Tag" : "normaler Trainingstag") : "";
+    return ["", `${tagName(t)}: ${[was, v ? `Belastung ${zahl(v, 0)}` : "", art].filter(Boolean).join(" · ")}.`];
+  }
+  function zeigeSaetze() {
+    const neu = bericht?.datum || heuteIso();
+    const setze = (id, [klasse, text]) => {
+      const el = $(id); el.className = "satz" + (klasse ? " " + klasse : ""); el.hidden = !text;
+      el.textContent = text;
+    };
+    setze("s-schlaf", satzSchlaf(gewaehlt.schlaf || neu, !gewaehlt.schlaf));
+    setze("s-hrv", satzHrv(gewaehlt.hrv || neu));
+    setze("s-puls", satzPuls(gewaehlt.puls || neu));
+    setze("s-last", satzLast(gewaehlt.last));
+  }
+  function mitTippen(opt, schluessel, L) {
+    opt.onClick = (e, _el, chart) => {
+      const p = chart.getElementsAtEventForMode(e, "index", { intersect: false }, false)[0];
+      if (!p) return;
+      gewaehlt[schluessel] = L[p.index] === (bericht?.datum || heuteIso()) && schluessel !== "last" ? null : L[p.index];
+      zeigeSaetze();
+    };
+    return opt;
+  }
+
   function zeigeCharts() {
     const L = tageListe(tage);
     const n = L.length;
@@ -864,7 +962,7 @@
       balken("Schlaf", schlaf, "--series-schlaf", 1),
       linie("7-Tage-Schnitt", gleitend(schlaf, 7), "--series-schnitt", 1, { pointRadius: 0 }),
       referenz("Ziel", SCHLAF_ZIEL, n),
-    ], basisOptionen("h", { suggestedMin: 0, suggestedMax: 9 }));
+    ], mitTippen(basisOptionen("h", { suggestedMin: 0, suggestedMax: 9 }), "schlaf", L));
     const n14 = feld(tageListe(14), "schlaf_h").filter((v) => v != null);
     const konto = n14.length ? n14.reduce((a, v) => a + (v - SCHLAF_ZIEL), 0) : null;
     $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · Konto <b>${konto == null ? "–" : mitVorzeichen(konto, 1) + " h"}</b>`;
@@ -875,7 +973,7 @@
       { type: "line", label: "Basis unten", data: feld(L, "hrv_basis_tief"), borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, fill: false, order: 3, _versteckt: true, spanGaps: true },
       { type: "line", label: "Basis oben", data: feld(L, "hrv_basis_hoch"), borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, backgroundColor: band, fill: "-1", order: 3, _versteckt: true, spanGaps: true },
       linie("HRV", hrv, "--series-hrv", 0),
-    ], basisOptionen("ms"));
+    ], mitTippen(basisOptionen("ms"), "hrv", L));
     $("k-hrv").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(hrv), 0)} ms</b>`;
 
     const puls = feld(L, "ruhepuls");
@@ -888,15 +986,16 @@
     zeichne("c-puls", L, [
       linie("Ruhepuls", puls, "--series-puls", 0),
       linie("28-Tage-Schnitt", pulsSchnitt, "--ref", 1, { pointRadius: 0, borderDash: [4, 3], borderWidth: 1.5, tension: 0.2 }),
-    ], basisOptionen("bpm"));
+    ], mitTippen(basisOptionen("bpm"), "puls", L));
     $("k-puls").innerHTML = `Ø <b>${zahl(schnitt(puls), 0)} bpm</b>`;
 
     const last = L.map((t) => (typeof verlauf[t]?.belastung === "number" ? verlauf[t].belastung : (verlauf[t] ? 0 : null)));
-    zeichne("c-last", L, [balken("Belastung", last, "--series-last", 0)], basisOptionen("", { beginAtZero: true }));
+    zeichne("c-last", L, [balken("Belastung", last, "--series-last", 0)], mitTippen(basisOptionen("", { beginAtZero: true }), "last", L));
     const w7 = bericht?.werte?.last_7, ws = bericht?.werte?.last_woche_schnitt;
     $("k-last").innerHTML = w7 != null ? `7 Tage <b>${zahl(w7, 0)}</b> · Ø Woche <b>${zahl(ws, 0)}</b>` : "";
 
     document.querySelectorAll(".zeitraum button").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.tage) === tage)));
+    zeigeSaetze();
   }
 
   function zeigeWochen() {
@@ -980,13 +1079,24 @@
         <div class="b-status"><b style="color:var(${x.farbe})">${x.zeichen}</b> ${esc(x.text)}${gemacht ? " · " + esc(gemacht) : ""}</div></div>`;
     }).join("");
   }
+  function tempoText(a) {
+    const sek = a.sek || (a.min ? a.min * 60 : null), meter = a.meter || (a.km ? a.km * 1000 : null);
+    if (!sek || !meter) return "";
+    const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`.replace(/:60$/, ":59");
+    if (a.gruppe === "lauf") return `${mmss(sek / (meter / 1000))} /km`;
+    if (a.gruppe === "rad") return `${zahl(meter / sek * 3.6)} km/h`;
+    if (a.gruppe === "schwimmen") return `${mmss(sek / (meter / 100))} /100 m`;
+    return "";
+  }
   function zeigeEinheiten() {
     const zeilen = [];
     for (const t of tageListe(21).reverse()) {
       for (const a of einheitenVon(t)) {
-        const rechts = [a.km ? `${zahl(a.km)} km` : "", a.hf ? `Ø ${zahl(a.hf, 0)} bpm` : "", a.last != null ? `Last ${zahl(a.last, 0)}` : ""].filter(Boolean);
-        zeilen.push(`<div class="reihe"><div>${esc(sportName(a.art))} ${a.min ?? "?"} min<div class="wann">${wt(t)}, ${kurz(t)}${a.start ? " · " + esc(a.start) : ""}</div></div>
-          <div class="rechts">${rechts.slice(0, 2).join("<br>")}</div></div>`);
+        const tempo = tempoText(a);
+        const oben = [a.km ? `${zahl(a.km)} km` : "", tempo].filter(Boolean).join(" · ");
+        const rechts = [oben, a.hf ? `Ø ${zahl(a.hf, 0)} bpm` : (a.last != null ? `Last ${zahl(a.last, 0)}` : "")].filter(Boolean);
+        zeilen.push(`<div class="reihe"><div>${esc(sportName(a.art))} ${a.sek ? dauer(a.sek / 60) : (a.min ?? "?") + " min"}<div class="wann">${wt(t)}, ${kurz(t)}${a.start ? " · " + esc(a.start) : ""}</div></div>
+          <div class="rechts">${rechts.join("<br>")}</div></div>`);
       }
     }
     if (!zeilen.length) {   // Daten vom alten Skript ohne Einzelheiten
