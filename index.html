@@ -123,6 +123,14 @@
   .fahrplan .marke { position: absolute; top: -4px; width: 3px; height: 18px; border-radius: 2px; background: var(--text-primary); transform: translateX(-1px); }
   .fp-namen { display: flex; gap: 2px; font-size: 11px; color: var(--text-secondary); }
   .fp-namen span.aktiv { color: var(--text-primary); font-weight: 600; }
+  .fahrplan span.jetzt { background: var(--akzent); opacity: 0.55; }
+  .fahrplan .rennen { position: absolute; top: -5px; width: 2px; height: 20px; background: var(--text-secondary); }
+  .fp-rennen { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; font-size: 14px; }
+  .fp-rennen > div { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .fp-rennen .rechts { color: var(--text-secondary); white-space: nowrap; }
+  .fp-jetzt { margin-top: 10px; font-size: 14px; line-height: 1.4; }
+  .fp-jetzt b { font-weight: 600; }
+  .schwimm { margin-top: 8px; font-size: 13px; color: var(--text-secondary); }
 
   /* Langer Lauf in Wellen */
   .wellen { display: flex; align-items: flex-end; height: 152px; margin: 8px 0 2px; }
@@ -250,6 +258,7 @@
       <div class="plan-kopf"><div class="plan-titel" id="p-titel"></div><div class="plan-dauer" id="p-dauer"></div></div>
       <ol id="p-ablauf"></ol>
       <div class="klein" id="p-warum"></div>
+      <div class="schwimm" id="p-schwimm" hidden></div>
     </div>
     <details class="plan zwei" id="p2" hidden>
       <summary>
@@ -294,8 +303,10 @@
       <h2 id="wk-name" style="margin:0;white-space:nowrap"></h2>
       <div class="zahl" id="wk-wochen"></div>
     </div>
+    <div class="fp-rennen" id="fp-rennen"></div>
     <div class="fahrplan" id="fahrplan"></div>
     <div class="fp-namen" id="fp-namen"></div>
+    <div class="fp-jetzt" id="fp-jetzt"></div>
     <div class="klein" id="wk-tage" style="margin-top:8px"></div>
   </section>
 
@@ -568,6 +579,7 @@
       $("p-dauer").textContent = plan.dauer_min ? plan.dauer_min + " min" : "";
       liste(plan.ablauf || []);
       $("p-warum").textContent = plan.warum?.length ? "Warum: " + plan.warum.join(" · ") : "";
+      $("p-schwimm").hidden = !plan.schwimm_hinweis; $("p-schwimm").textContent = plan.schwimm_hinweis || "";
       zweite = plan.alternative || null;
     } else {
       $("p-titel").textContent = "Empfehlung"; $("p-dauer").textContent = "";
@@ -716,18 +728,36 @@
     const b = bericht;
     $("fahrplan-karte").hidden = !b?.wettkampf_datum;
     if (!b?.wettkampf_datum) return;
-    const bis = Math.round((new Date(b.wettkampf_datum + "T12:00:00") - new Date(heuteIso() + "T12:00:00")) / 86400000);
-    $("wk-name").textContent = b.wettkampf;
-    $("wk-wochen").textContent = bis > 13 ? `${Math.floor(bis / 7)} Wochen` : bis >= 0 ? `${bis} Tage` : "geschafft";
-    $("wk-tage").textContent = bis >= 0 ? `Noch ${bis} Tage · Woche ${Math.min(26, Math.floor(Math.max(0, 182 - bis) / 7) + 1)} von 26` : "";
-    const gesamt = 182, vorbei = Math.min(gesamt, Math.max(0, gesamt - bis));
-    const phasen = [["Grundlage", gesamt - 118], ["Aufbau", 118 - 27], ["Taper", 27]];
-    let start = 0;
-    const teile = phasen.map(([name, laenge]) => { const p = { name, start, laenge, aktiv: vorbei >= start && vorbei < start + laenge }; start += laenge; return p; });
-    if (vorbei >= gesamt) teile[2].aktiv = true;
-    $("fahrplan").innerHTML = teile.map((p) => `<span style="flex:${p.laenge}" class="${vorbei >= p.start + p.laenge ? "durch" : ""}"></span>`).join("")
-      + `<div class="marke" style="left:${(vorbei / gesamt * 100).toFixed(1)}%"></div>`;
-    $("fp-namen").innerHTML = teile.map((p) => `<span style="flex:${p.laenge}" class="${p.aktiv ? "aktiv" : ""}">${p.name}</span>`).join("");
+    const heute = heuteIso();
+    const tageBis = (iso) => Math.round((new Date(iso + "T12:00:00") - new Date(heute + "T12:00:00")) / 86400000);
+    const wochenText = (n) => (n > 13 ? `${Math.floor(n / 7)} Wochen` : n > 1 ? `${n} Tage` : n === 1 ? "morgen" : n === 0 ? "heute" : "geschafft");
+    const bis = tageBis(b.wettkampf_datum);
+    $("wk-name").textContent = "Saison";
+    $("wk-wochen").textContent = "";
+    const fp = b.fahrplan;
+    if (!fp?.abschnitte?.length) { $("fp-rennen").innerHTML = ""; $("fahrplan").innerHTML = ""; $("fp-namen").innerHTML = ""; $("fp-jetzt").innerHTML = ""; return; }
+    $("fp-rennen").innerHTML = fp.rennen.map((r, i) => {
+      const n = tageBis(r.datum);
+      const haupt = i === fp.rennen.length - 1;
+      return `<div><span>${haupt ? "<b>" : ""}${esc(r.name)}${haupt ? "</b>" : ""}<span class="klein" style="display:block">${kurz(r.datum)}${r.ziel ? " · Ziel " + esc(r.ziel) : ""}${haupt ? " · Prio 1" : ""}</span></span>
+        <span class="rechts">${n >= 0 ? "noch " + wochenText(n) : "geschafft"}</span></div>`;
+    }).join("");
+    const start = fp.abschnitte[0].von, ende = b.wettkampf_datum;
+    const gesamt = tageBis(ende) - tageBis(start) + 1;
+    const pos = (iso) => Math.min(100, Math.max(0, (-tageBis(start) + tageBis(iso)) / gesamt * 100));
+    const teile = fp.abschnitte.map((a) => ({ ...a, laenge: tageBis(a.bis) - tageBis(a.von) + 1 }));
+    const aktiv = teile.find((a) => heute >= a.von && heute <= a.bis);
+    $("fahrplan").innerHTML = teile.map((a) => `<span style="flex:${a.laenge}" class="${a.bis < heute ? "durch" : a === aktiv ? "jetzt" : ""}" title="${esc(a.name)}"></span>`).join("")
+      + fp.rennen.map((r) => `<div class="rennen" style="left:${pos(r.datum).toFixed(1)}%"></div>`).join("")
+      + `<div class="marke" style="left:${pos(heute).toFixed(1)}%"></div>`;
+    const kurzName = (n) => n.replace("Marathon-", "M-").replace("Ironman-Aufbau", "IM");
+    $("fp-namen").innerHTML = teile.map((a) => `<span style="flex:${a.laenge};overflow:hidden;white-space:nowrap" class="${a === aktiv ? "aktiv" : ""}">${a.laenge >= 20 ? esc(kurzName(a.name)) : ""}</span>`).join("");
+    const naechster = teile[teile.indexOf(aktiv) + 1];
+    $("fp-jetzt").innerHTML = aktiv
+      ? `<b>Jetzt: ${esc(aktiv.name)}</b> bis ${kurz(aktiv.bis)}<div class="klein" style="margin-top:2px">${esc(aktiv.woche || "")}</div>`
+        + (naechster ? `<div class="klein" style="margin-top:6px">Danach: ${esc(naechster.name)} ab ${kurz(naechster.von)}</div>` : "")
+      : "";
+    $("wk-tage").textContent = bis >= 0 ? `Marathontempo für unter 3 h: ${fp.marathontempo || "4:15"} /km. Pause gibt es nur bei Rot, „Erledigt“ oder „Krank“, bei Gelb kommt die leichte Variante.` : "";
   }
 
   // ---------------- Langer Lauf in Wellen ----------------
