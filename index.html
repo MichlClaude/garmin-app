@@ -76,6 +76,7 @@
   .teil .t-pace { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
   .teil .t-pace small { font-weight: 400; color: var(--text-secondary); font-size: 12px; margin-left: 2px; }
   .teil .t-mehr { grid-column: 1 / -1; font-size: 13px; color: var(--text-secondary); line-height: 1.45; }
+  #morgen-karte .teil { background: var(--surface-2); }
   .teil.haupt { border-left: 3px solid var(--akzent); padding-top: 12px; padding-bottom: 12px; }
   .teil.haupt .t-was, .teil.haupt .t-pace { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
   .plan .tipp { margin-top: 10px; font-size: 14px; line-height: 1.45; }
@@ -372,6 +373,16 @@
   </div>
 
   <div class="tab" data-tab="training" hidden>
+  <section class="card" id="morgen-karte" hidden>
+    <div class="chart-kopf"><h2 id="m-kopf">Training morgen</h2><div class="kennzahl" id="m-tag"></div></div>
+    <div class="plan-kopf"><div class="plan-titel" id="m-titel"></div><div class="plan-dauer" id="m-dauer"></div></div>
+    <div class="plan-kurz" id="m-kurz"></div>
+    <div class="teile" id="m-teile"></div>
+    <div class="plan" id="m-liste" style="margin-top:10px;padding:2px 14px 10px"><ol id="m-ablauf"></ol></div>
+    <div class="klein" id="m-ampel" style="margin-top:10px"></div>
+    <details class="warum" id="m-warum-box"><summary>Warum und wie laufen?</summary><ul id="m-warum"></ul></details>
+  </section>
+
   <section class="card" id="fahrplan-karte">
     <div class="wk-kopf">
       <h2 id="wk-name" style="margin:0;white-space:nowrap"></h2>
@@ -436,6 +447,16 @@
     <summary><h2>Pulszonen und Garmin-Werte</h2></summary>
     <div id="werte"></div>
   </details>
+
+  <section class="card" id="export-karte">
+    <h2>Daten mitnehmen</h2>
+    <div class="klein">Zum Speichern oder direkt an ChatGPT schicken. PDF: Form, Plan und die letzten 6 Wochen. CSV: alle Tage als Tabelle.</div>
+    <div class="zwei-sp">
+      <button class="wahl" id="btn-pdf">PDF teilen</button>
+      <button class="wahl" id="btn-csv">CSV teilen</button>
+    </div>
+    <div class="aktion-status" id="export-status" aria-live="polite"></div>
+  </section>
   </div>
 
   <div class="tab" data-tab="koerper" hidden>
@@ -719,6 +740,28 @@
   const noteKlasse = (n) => (n >= 8 ? "gut" : n >= 6 ? "mittel" : "schlecht");
   const noteHtml = (n) => `<span class="note ${noteKlasse(n)}">${n}/10</span>`;
 
+  // ---------------- Training morgen ----------------
+  function zeigeMorgen() {
+    const m = bericht?.morgen, heute = heuteIso();
+    const da = !!m && m.datum >= heute;
+    $("morgen-karte").hidden = !da;
+    if (!da) return;
+    $("m-kopf").textContent = m.datum === heute ? "Training heute · Vorschau" : "Training morgen";
+    $("m-tag").textContent = `${wt(m.datum)} ${kurz(m.datum)}`;
+    $("m-titel").textContent = m.titel;
+    $("m-dauer").textContent = m.dauer_min ? m.dauer_min + " min" : "";
+    const mehr = [m.kurz, m.teile?.length && m.km ? `gesamt ${zahl(m.km)} km` : ""].filter(Boolean).join(" · ");
+    $("m-kurz").hidden = !mehr; $("m-kurz").textContent = mehr;
+    const teile = m.teile || [];
+    $("m-teile").hidden = !teile.length; $("m-teile").innerHTML = teile.map(teilHtml).join("");
+    $("m-liste").hidden = !!teile.length;
+    $("m-ablauf").innerHTML = (m.ablauf || []).map((z) => `<li>${esc(z)}</li>`).join("");
+    $("m-ampel").textContent = m.bei_gelb ? `Gilt bei Ampel Grün. Gelb: ${m.bei_gelb}. Rot: Ruhetag.` : "Endgültig entscheidet die Ampel am Morgen.";
+    const gruende = [...(teile.length ? (m.ablauf || []).slice(-1) : []), ...(m.warum || [])];
+    $("m-warum-box").hidden = !gruende.length;
+    $("m-warum").innerHTML = gruende.map((g) => `<li>${esc(g)}</li>`).join("");
+  }
+
   // ---------------- Coach und Jetzt ----------------
   const tagWort = (iso) => (iso === heuteIso() ? "heute" : iso === plusTage(heuteIso(), -1) ? "gestern" : `vom ${wt(iso)} ${kurz(iso)}`);
   function zeigeCoach() {
@@ -896,12 +939,12 @@
     const luecke = f.marathon_prognose_s - f.marathon_ziel_s;
     const s = $("form-satz");
     s.className = "satz " + (luecke <= 0 ? "gut" : luecke <= 420 ? "mittel" : "");
-    s.textContent = `Marathon aktuell rund ${hmm(f.marathon_prognose_s)} h, in Bestform ${hmm(f.marathon_bestform_s)} h. Ziel: unter 3:00 h.`;
+    s.innerHTML = `Marathon-Schätzung: <b>${hmm(f.marathon_prognose_s)} h</b> Zielzeit (${mmss(p.marathon)} min pro km). Sie gilt erst mit fertigem Marathontraining, nicht für heute. Ziel: unter 3:00 h.`;
     const zeile = (name, mehr, wert, best) => `<div class="pace-zeile"><div class="p-name">${name}</div><div class="p-wert">${wert}<small> /km</small></div>
       <div class="p-mehr">${mehr}</div><div class="p-best">${best ? "Bestform " + best : ""}</div></div>`;
     $("paces").innerHTML =
       zeile("Locker", "Zone 2, der Puls entscheidet", `${mmss(p.locker_von)}–${mmss(p.locker_bis)}`, "")
-      + zeile("Marathontempo", "für unter 3 h brauchst du 4:15", mmss(p.marathon), r.marathon ? mmss(r.marathon) : "")
+      + zeile("Marathontempo", "min pro km · Ziel im April: 4:15", mmss(p.marathon), r.marathon ? mmss(r.marathon) : "")
       + zeile("Schwelle", "zügig, kurze Sätze gehen noch", mmss(p.schwelle), r.schwelle ? mmss(r.schwelle) : "")
       + zeile("Intervalle", "1000er und 1200er", mmss(p.intervall), r.intervall ? mmss(r.intervall) : "")
       + zeile("400er", "kurz und schnell", mmss(p.schnell), r.schnell ? mmss(r.schnell) : "");
@@ -1309,9 +1352,159 @@
     zeigeDiagramme();
   }
   function zeigeAlles() {
-    zeigeHeute(); zeigeCoach(); zeigeJetzt(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeForm(); zeigeLang(); zeigeKalender();
+    zeigeHeute(); zeigeMorgen(); zeigeCoach(); zeigeJetzt(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeForm(); zeigeLang(); zeigeKalender();
     zeigeKosten(); zeigeEinheiten(); zeigeWerte(); zeigeEinstellungen(); zeigeDiagramme();
     $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
+  }
+
+  // ---------------- Export: PDF und CSV (entsteht am Handy, geht nirgends hin außer dorthin, wo man teilt) ----------------
+  const wdhText = (a) => {
+    const teile = (a.abschnitte || []).filter((x) => x.typ === "active" && x.m && x.s);
+    if (!teile.length || (teile.length === 1 && (teile[0].n || 1) === 1 && a.meter && teile[0].m > a.meter * 0.85)) return "";
+    return teile.map((x) => { const n = x.n || 1; return `${n} x ${Math.round(x.m / n)} m in ${mmss(x.s / n)} (${mmss(x.s / x.m * 1000)} /km)`; }).join(", ");
+  };
+  const planZeilen = (p) => (!p ? [] : [`${p.titel}${p.dauer_min ? `, ${p.dauer_min} min` : ""}${p.km ? `, ${zahl(p.km)} km` : ""}`, ...(p.art === "erledigt" ? [] : p.ablauf || []).map((z) => "- " + z)]);
+
+  function baueCsv() {
+    const kopf = ["Datum", "Tag", "Ampel", "Punkte", "Schlaf_h", "Schlaf_Score", "HRV", "Ruhepuls", "BodyBattery_max", "BodyBattery_min", "Stress", "Schritte",
+      "Belastung", "VO2max", "Geplant", "Sport", "Start", "Dauer_min", "km", "Tempo", "Puls_Schnitt", "Puls_max", "Hoehenmeter", "Kadenz",
+      "Z1_min", "Z2_min", "Z3_min", "Z4_min", "Z5_min", "Wiederholungen", "Note", "Note_Text", "Notiz"];
+    const wert = (x) => {
+      if (x == null) return "";
+      if (typeof x === "number") return String(Math.round(x * 100) / 100).replace(".", ",");
+      return `"${String(x).replace(/"/g, '""')}"`;
+    };
+    const zeilen = [kopf.join(";")];
+    for (const t of Object.keys(verlauf).sort()) {
+      const v = verlauf[t], akt = v.akt?.length ? v.akt : [null];
+      akt.forEach((a, i) => {
+        const z = a?.zonen_min || [], erste = i === 0;
+        const tagWerte = [v.ampel ? NAME[v.ampel] : null, v.punkte, v.schlaf_h, v.schlaf_score, v.hrv, v.ruhepuls, v.bb_max, v.bb_min, v.stress, v.schritte,
+          v.belastung, v.vo2max, v.soll ? v.soll.titel + (v.soll.kurz ? ` (${v.soll.kurz})` : "") : v.plan];
+        zeilen.push([t, wt(t), ...tagWerte.map((x) => (erste ? x : null)),
+          a ? sportName(a.art) : null, a?.start, a ? (a.sek ? a.sek / 60 : a.min) : null, a?.km, a ? tempoText(a) : null, a?.hf, a?.hf_max, a?.hm, a?.kadenz,
+          z[0], z[1], z[2], z[3], z[4], a ? wdhText(a) : null, erste ? v.note?.note : null, erste ? v.note?.text : null, erste ? notizText(t) : null].map(wert).join(";"));
+      });
+    }
+    return new Blob(["\ufeff" + zeilen.join("\r\n")], { type: "text/csv" });
+  }
+
+  // Kleiner PDF-Schreiber: A4, Helvetica, mehrere Seiten. Reicht für Text und Tabellen, spart eine Bibliothek.
+  function pdfDokument() {
+    const B = 595, H = 842, R = 40, messer = document.createElement("canvas").getContext("2d");
+    const SONDER = { "–": 0x96, "—": 0x97, "…": 0x85, "„": 0x84, "“": 0x93, "”": 0x94, "‚": 0x82, "‘": 0x91, "’": 0x92, "•": 0x95, "€": 0x80, "−": 0x2d };
+    const rein = (t) => [...String(t ?? "")].map((c) => { const n = c.codePointAt(0); return SONDER[c] ? String.fromCharCode(SONDER[c]) : (n >= 32 && n < 127) || (n >= 160 && n < 256) ? c : ""; }).join("").replace(/ {2,}/g, " ").trim();
+    const breite = (t, g, fett) => { messer.font = `${fett ? "bold " : ""}100px Helvetica, Arial, sans-serif`; return messer.measureText(t).width * g / 100; };
+    const seiten = [];
+    let y = 0;
+    const neu = () => { seiten.push([]); y = H - R; };
+    const platz = (h) => { if (y - h < R) { neu(); return true; } return false; };
+    const setze = (t, x, g, fett, grau = 0) => {
+      const roh = rein(t).replace(/[\\()]/g, "\\$&");
+      seiten[seiten.length - 1].push(`${grau} g BT /F${fett ? 2 : 1} ${g} Tf ${x.toFixed(1)} ${y.toFixed(1)} Td (${roh}) Tj ET`);
+    };
+    const umbruch = (t, b, g, fett) => {
+      const zeilen = []; let z = "";
+      for (const wort of String(t ?? "").split(/\s+/)) {
+        const probe = z ? z + " " + wort : wort;
+        if (z && breite(probe, g, fett) > b) { zeilen.push(z); z = wort; } else z = probe;
+      }
+      return z ? [...zeilen, z] : zeilen;
+    };
+    neu();
+    const d = {
+      text(t, { g = 10, fett = false, grau = 0, ein = 0 } = {}) {
+        for (const z of umbruch(t, B - 2 * R - ein, g, fett)) { platz(g * 1.4); y -= g * 1.4; setze(z, R + ein, g, fett, grau); }
+      },
+      titel(t) { platz(70); y -= 12; d.text(t, { g: 13, fett: true }); y -= 3; },
+      tabelle(kopf, zeilen, spalten) {
+        const g = 8, h = 11, summe = spalten.reduce((a, b) => a + b, 0), f = (B - 2 * R) / summe;
+        const reihe = (werte, fett) => {
+          const zellen = werte.map((w, i) => umbruch(w, spalten[i] * f - 4, g, fett));
+          const n = Math.max(1, ...zellen.map((z) => z.length));
+          if (platz(n * h + 3) && !fett) reihe(kopf, true);
+          const oben = y;
+          for (let k = 0; k < n; k++) { y -= h; let x = R; zellen.forEach((z, i) => { if (z[k]) setze(z[k], x, g, fett); x += spalten[i] * f; }); }
+          y = oben - n * h - 3;
+          seiten[seiten.length - 1].push(`0.85 G 0.5 w ${R} ${y.toFixed(1)} m ${B - R} ${y.toFixed(1)} l S`);
+        };
+        reihe(kopf, true);
+        zeilen.forEach((z) => reihe(z, false));
+      },
+      blob() {
+        const obj = ["<< /Type /Catalog /Pages 2 0 R >>",
+          `<< /Type /Pages /Count ${seiten.length} /Kids [${seiten.map((_, i) => `${5 + 2 * i} 0 R`).join(" ")}] >>`,
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+          "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"];
+        seiten.forEach((s, i) => {
+          const inhalt = [...s, `0.5 g BT /F1 8 Tf ${R} 22 Td (Fitnesscheck, Seite ${i + 1} von ${seiten.length}) Tj ET`].join("\n");
+          obj.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${B} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + 2 * i} 0 R >>`);
+          obj.push(`<< /Length ${inhalt.length} >>\nstream\n${inhalt}\nendstream`);
+        });
+        let aus = "%PDF-1.4\n"; const orte = [];
+        obj.forEach((o, i) => { orte.push(aus.length); aus += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+        const start = aus.length;
+        aus += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n` + orte.map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")
+          + `trailer\n<< /Size ${obj.length + 1} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF`;
+        return new Blob([Uint8Array.from(aus, (c) => c.charCodeAt(0))], { type: "application/pdf" });
+      },
+    };
+    return d;
+  }
+
+  function bauePdf() {
+    const d = pdfDokument(), b = bericht || {}, f = b.form, st = (x, n = 0) => (x == null ? "" : zahl(x, n));
+    d.text("Fitnesscheck: Trainingsdaten", { g: 18, fett: true });
+    d.text(`Stand ${b.erstellt || heuteIso()} · Quelle: Garmin`, { grau: 0.4 });
+    d.titel("Auftrag an den Coach");
+    d.text("Werte diese Daten als Lauf- und Triathloncoach aus. Bewerte den letzten Lauf mit einer Note von 1 bis 10 und gib mir die nächste Einheit genau vor: Einlaufen, Wiederholungen mit Pace, Pausen mit Dauer und Tempo, Auslaufen, Gesamtkilometer. Alle Tempi sind Minuten pro Kilometer.");
+    d.titel("Ziele");
+    for (const x of b.fahrplan?.rennen || []) d.text(`- ${x.name}, ${kurz(x.datum)}${x.datum.slice(0, 4)}: ${x.ziel}`);
+    if (f?.paces) {
+      const p = f.paces, r = f.paces_ref || {};
+      d.titel(`Form: ${Math.round(f.faktor * 100)} % der Bestform`);
+      d.tabelle(["Bereich", "Aktuell /km", "Bestform /km"], [
+        ["Locker", `${mmss(p.locker_von)}–${mmss(p.locker_bis)}`, r.locker_von ? `${mmss(r.locker_von)}–${mmss(r.locker_bis)}` : ""],
+        ...[["Marathon", "marathon"], ["Schwelle", "schwelle"], ["Intervalle", "intervall"], ["400er", "schnell"]].map(([n, k]) => [n, mmss(p[k]), r[k] ? mmss(r[k]) : ""])], [3, 3, 3]);
+      d.text(`Marathon-Schätzung ${hmm(f.marathon_prognose_s)} h Zielzeit, mit fertigem Marathontraining. Maximalpuls ${st(f.max_puls)}, Ruhepuls ${st(f.ruhepuls)}.`);
+      for (const g of [`Ausgangspunkt: ${f.ref}`, ...(f.gruende || [])]) d.text("- " + g);
+    }
+    if (b.plan) { d.titel(`Plan für ${wt(b.datum)} ${kurz(b.datum)} (Ampel ${NAME[b.farbe] || "offen"})`); planZeilen(b.plan).forEach((z) => d.text(z)); }
+    if (b.morgen) { d.titel(`Vorschau für ${wt(b.morgen.datum)} ${kurz(b.morgen.datum)}`); planZeilen(b.morgen).forEach((z) => d.text(z)); }
+    d.titel("Einheiten der letzten 6 Wochen");
+    const einheiten = [];
+    for (const t of tageListe(42).reverse()) einheitenVon(t).forEach((a, i) => {
+      const n = i === 0 ? verlauf[t].note : null;
+      einheiten.push([`${wt(t)} ${kurz(t)}`, sportName(a.art), st(a.sek ? a.sek / 60 : a.min), st(a.km, 1), tempoText(a).replace(" /km", ""), st(a.hf), st(a.hf_max),
+        (a.zonen_min || []).map((z) => Math.round(z)).join(" / "), n ? String(n.note) : "", [wdhText(a), n?.text].filter(Boolean).join(". ")]);
+    });
+    d.tabelle(["Tag", "Sport", "min", "km", "Tempo", "Puls", "max", "min in Z1–Z5", "Note", "Wiederholungen und Bewertung"], einheiten, [9, 9, 5, 6, 8, 6, 6, 14, 6, 34]);
+    d.titel("Tageswerte der letzten 4 Wochen");
+    d.tabelle(["Tag", "Ampel", "Schlaf h", "Score", "HRV", "Ruhepuls", "Body B.", "Stress", "Schritte", "Last", "Notiz"], tageListe(28).reverse().map((t) => {
+      const v = verlauf[t] || {};
+      return [`${wt(t)} ${kurz(t)}`, NAME[v.ampel] || "", st(v.schlaf_h, 1), st(v.schlaf_score), st(v.hrv), st(v.ruhepuls), st(v.bb_max), st(v.stress), st(v.schritte), st(v.belastung), notizText(t)];
+    }), [9, 7, 8, 7, 6, 9, 8, 7, 9, 6, 26]);
+    return d.blob();
+  }
+
+  async function teile(art) {
+    const status = $("export-status");
+    status.textContent = "";
+    try {
+      const blob = art === "pdf" ? bauePdf() : baueCsv();
+      const datei = new File([blob], `Fitnesscheck ${bericht?.datum || heuteIso()}.${art}`, { type: blob.type });
+      if (navigator.canShare?.({ files: [datei] })) {
+        await navigator.share({ files: [datei] });
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = datei.name;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      status.textContent = "Gespeichert unter Downloads.";
+    } catch (e) {
+      if (e.name !== "AbortError") status.textContent = "Teilen hat nicht geklappt: " + e.message;
+    }
   }
 
   // ---------------- Laden ----------------
@@ -1412,6 +1605,8 @@
   // ---------------- Bedienung ----------------
   baueEingabe();
   $("btn-neu").addEventListener("click", () => neuAuswerten(false));
+  $("btn-pdf").addEventListener("click", () => teile("pdf"));
+  $("btn-csv").addEventListener("click", () => teile("csv"));
   $("btn-einstellungen").addEventListener("click", () => {
     if ($("setup").hidden) { setupOffen = true; zeigeSetup(); window.scrollTo(0, 0); }
     else if (zugang().token) { setupOffen = false; $("setup").hidden = true; }
