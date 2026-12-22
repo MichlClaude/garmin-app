@@ -404,6 +404,15 @@
     <details class="warum" id="form-warum"><summary id="form-warum-titel">Warum?</summary><ul id="form-gruende"></ul></details>
   </section>
 
+  <section class="card" id="verlauf-karte" hidden>
+    <div class="chart-kopf"><h2>Verlauf seit September</h2><div class="kennzahl" id="k-verlauf"></div></div>
+    <div class="satz" id="verlauf-satz"></div>
+    <div class="unter-titel">VO2max laut Garmin</div>
+    <div class="chart-box" style="height:150px"><canvas id="c-vo2" role="img" aria-label="VO2max seit 1. September"></canvas></div>
+    <div class="legende" id="verlauf-legende" style="margin-top:8px"></div>
+    <details class="warum"><summary>Harte und lange Läufe im Vergleich</summary><div id="schluessel"></div></details>
+  </section>
+
   <section class="card" id="lang-karte" hidden>
     <div class="chart-kopf"><h2>Langer Lauf</h2><div class="kennzahl" id="k-lang"></div></div>
     <div class="legende">
@@ -450,7 +459,7 @@
 
   <section class="card" id="export-karte">
     <h2>Daten mitnehmen</h2>
-    <div class="klein">Zum Speichern oder direkt an ChatGPT schicken. PDF: Form, Plan und die letzten 6 Wochen. CSV: alle Tage als Tabelle.</div>
+    <div class="klein">Zum Speichern oder direkt an ChatGPT schicken. Die letzten 4 Wochen genau, davor bis September pro Woche plus alle harten und langen Läufe.</div>
     <div class="zwei-sp">
       <button class="wahl" id="btn-pdf">PDF teilen</button>
       <button class="wahl" id="btn-csv">CSV teilen</button>
@@ -463,7 +472,7 @@
   <div class="zeitraum" role="group" aria-label="Zeitraum">
     <button data-tage="14" aria-pressed="true">2 Wochen</button>
     <button data-tage="28" aria-pressed="false">4 Wochen</button>
-    <button data-tage="90" aria-pressed="false">3 Monate</button>
+    <button data-tage="999" aria-pressed="false">Seit Sept.</button>
   </div>
 
   <section class="card">
@@ -562,6 +571,7 @@
 
   let verlauf = {}, bericht = null, profil = {}, notizen = {};
   let tage = Number(speicher.get("zeitraum")) || 14;
+  if (tage > 28) tage = 999;                                  // 999 = alles seit Beginn des Verlaufs
   let bereich = "heute", einstWunsch = null, setupOffen = false;
   let notizTag = 0, kalTag = null, speicherTimer = null, speichert = false, neuNoetig = false, laeuft = false;
   const geaendert = new Set();
@@ -620,6 +630,11 @@
   function tageListe(anzahl) {
     const ende = bericht?.datum || heuteIso();
     return Array.from({ length: anzahl }, (_, i) => plusTage(ende, i - anzahl + 1));
+  }
+  function alleTage() {
+    const ab = Object.keys(verlauf).sort()[0] || heuteIso(), ende = bericht?.datum || heuteIso(), L = [];
+    for (let t = ab; t <= ende; t = plusTage(t, 1)) L.push(t);
+    return L;
   }
   const num = (t, name) => { const v = verlauf[t]?.[name]; return typeof v === "number" ? v : null; };
   const feld = (liste, name) => liste.map((t) => num(t, name));
@@ -968,6 +983,33 @@
     zeichne("c-form", L, [reihe], opt);
   }
 
+  // ---------------- Verlauf seit September ----------------
+  function schluesselListe() {
+    return (bericht?.schluessel || []).map((s) => ({ ...s, a: einheitenVon(s.datum).find((x) => x.gruppe === "lauf" && x.start === s.start) })).filter((s) => s.a);
+  }
+  function zeigeVerlauf() {
+    const vo2 = alleTage().filter((t) => num(t, "vo2max") != null);
+    $("verlauf-karte").hidden = vo2.length < 5;
+    if (vo2.length < 5) return;
+    const jetzt = num(vo2[vo2.length - 1], "vo2max"), start = num(vo2[0], "vo2max"), best = Math.max(...vo2.map((t) => num(t, "vo2max")));
+    const bestTage = vo2.filter((t) => num(t, "vo2max") === best);
+    $("k-verlauf").innerHTML = `VO2max jetzt <b>${zahl(jetzt, 0)}</b> · höchster <b>${zahl(best, 0)}</b>`;
+    $("verlauf-satz").textContent = `Am ${kurz(vo2[0])} warst du bei ${zahl(start, 0)}, zwischen ${kurz(bestTage[0])} und ${kurz(bestTage[bestTage.length - 1])} bei bis zu ${zahl(best, 0)}, jetzt bei ${zahl(jetzt, 0)}.`;
+    $("verlauf-legende").innerHTML = (bericht.pausen || []).map((p) =>
+      `<span><i class="balken" style="background:${(PAUSE_FARBE[p.name] || PAUSE_FARBE.Schonung).replace(/[\d.]+\)$/, "0.6)")}"></i>${esc(p.name)} ${kurz(p.von)}–${kurz(p.bis)}</span>`).join("");
+    $("schluessel").innerHTML = schluesselListe().reverse().map(({ datum, typ, a }) => `<div class="pace-zeile">
+      <div class="p-name" style="color:var(--text-primary)">${esc(wdhKurz(a) || `${typ === "lang" ? "Langer Lauf" : "Zügig"} ${zahl(a.km)} km`)}</div><div class="p-wert" style="color:var(--text-primary);font-size:15px">${wdhPace(a) || tempoText(a)}</div>
+      <div class="p-mehr">${wt(datum)} ${kurz(datum)} · gesamt ${zahl(a.km)} km</div><div class="p-best">Ø Puls ${zahl(a.hf, 0)}</div></div>`).join("");
+  }
+  function zeigeVo2Chart() {
+    if ($("verlauf-karte").hidden) return;
+    const L = alleTage(), werte = L.map((t) => num(t, "vo2max")), da = werte.filter((x) => x != null);
+    const opt = basisOptionen("", { min: Math.min(...da) - 1, max: Math.max(...da) + 1,
+      ticks: { color: css("--text-secondary"), padding: 6, stepSize: 1, font: { size: 11 }, callback: (v) => zahl(v, 0) } }, { notiz: false });
+    opt.plugins.pausen = { an: true };
+    zeichne("c-vo2", L, [linie("VO2max", werte, "--sport-lauf", 0, { spanGaps: true, stepped: "before", tension: 0, pointRadius: 2.5, pointBorderWidth: 0 })], opt);
+  }
+
   // ---------------- Langer Lauf in Wellen ----------------
   let langTag = null;
   function zeigeLang() {
@@ -1046,6 +1088,22 @@
   }
 
   // ---------------- Diagramme ----------------
+  const PAUSE_FARBE = { krank: "rgba(220,60,61,0.20)", Schonung: "rgba(251,179,21,0.14)" };
+  const pausenPlugin = {                                      // färbt Krankheit und Schonung hinter den Linien ein
+    id: "pausen",
+    beforeDatasetsDraw(chart) {
+      if (!chart.options.plugins.pausen?.an) return;
+      const { ctx, chartArea: f, scales: { x } } = chart, L = chart.data.labels;
+      for (const p of bericht?.pausen || []) {
+        const a = L.findIndex((t) => t >= p.von), b = L.findLastIndex ? L.findLastIndex((t) => t <= p.bis) : L.filter((t) => t <= p.bis).length - 1;
+        if (a < 0 || b < a) continue;
+        const halb = (x.getPixelForValue(1) - x.getPixelForValue(0)) / 2;
+        ctx.save(); ctx.fillStyle = PAUSE_FARBE[p.name] || PAUSE_FARBE.Schonung;
+        ctx.fillRect(x.getPixelForValue(a) - halb, f.top, x.getPixelForValue(b) - x.getPixelForValue(a) + 2 * halb, f.bottom - f.top);
+        ctx.restore();
+      }
+    },
+  };
   const markerPlugin = {
     id: "marker",
     afterDatasetsDraw(chart) {
@@ -1114,7 +1172,7 @@
   });
   function zeichne(id, labels, datasets, optionen) {
     if (charts[id]) charts[id].destroy();
-    charts[id] = new Chart($(id), { data: { labels, datasets }, options: optionen, plugins: [markerPlugin] });
+    charts[id] = new Chart($(id), { data: { labels, datasets }, options: optionen, plugins: [markerPlugin, pausenPlugin] });
   }
 
   // ---------------- Ein Satz pro Wert ----------------
@@ -1193,7 +1251,7 @@
   }
 
   function zeigeCharts() {
-    const L = tageListe(tage);
+    const L = tage > 28 ? alleTage() : tageListe(tage);
     const n = L.length;
 
     const schlaf = feld(L, "schlaf_h");
@@ -1204,7 +1262,7 @@
     ], mitTippen(basisOptionen("h", { suggestedMin: 0, suggestedMax: 9 }), "schlaf", L));
     const n14 = feld(tageListe(14), "schlaf_h").filter((v) => v != null);
     const konto = n14.length ? n14.reduce((a, v) => a + (v - SCHLAF_ZIEL), 0) : null;
-    $("k-schlaf").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(schlaf))} h</b> · Konto <b>${konto == null ? "–" : mitVorzeichen(konto, 1) + " h"}</b>`;
+    $("k-schlaf").innerHTML = `Ø ${n} Tage <b>${zahl(schnitt(schlaf))} h</b> · Konto <b>${konto == null ? "–" : mitVorzeichen(konto, 1) + " h"}</b>`;
 
     const hrv = feld(L, "hrv");
     const band = "rgba(160,160,170,0.28)";
@@ -1213,10 +1271,10 @@
       { type: "line", label: "Basis oben", data: feld(L, "hrv_basis_hoch"), borderWidth: 0, pointRadius: 0, pointHoverRadius: 0, backgroundColor: band, fill: "-1", order: 3, _versteckt: true, spanGaps: true },
       linie("HRV", hrv, "--series-hrv", 0),
     ], mitTippen(basisOptionen("ms", { suggestedMin: Math.min(...[...hrv, ...feld(L, "hrv_basis_tief")].filter((x) => x != null)) - 5 }), "hrv", L));
-    $("k-hrv").innerHTML = `Ø ${tage} Tage <b>${zahl(schnitt(hrv), 0)} ms</b>`;
+    $("k-hrv").innerHTML = `Ø ${n} Tage <b>${zahl(schnitt(hrv), 0)} ms</b>`;
 
     const puls = feld(L, "ruhepuls");
-    const pulsAlle = feld(tageListe(tage + 28), "ruhepuls");
+    const pulsAlle = feld(tageListe(n + 28), "ruhepuls");
     const pulsSchnitt = pulsAlle.map((_, i) => {
       if (i < 28) return null;
       const teil = pulsAlle.slice(i - 28, i).filter((v) => v != null);
@@ -1341,7 +1399,7 @@
     $("werte").innerHTML = zeilen.join("");
   }
   function zeigeDiagramme() {
-    if (bereich === "training") { zeigeFormChart(); zeigeWochen(); }
+    if (bereich === "training") { zeigeFormChart(); zeigeVo2Chart(); zeigeWochen(); }
     if (bereich === "koerper") zeigeCharts();
   }
   function zeigeBereich(name) {
@@ -1352,36 +1410,63 @@
     zeigeDiagramme();
   }
   function zeigeAlles() {
-    zeigeHeute(); zeigeMorgen(); zeigeCoach(); zeigeJetzt(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeForm(); zeigeLang(); zeigeKalender();
+    zeigeHeute(); zeigeMorgen(); zeigeCoach(); zeigeJetzt(); zeigeEingabe(); zeigeKacheln(); zeigeFahrplan(); zeigeForm(); zeigeVerlauf(); zeigeLang(); zeigeKalender();
     zeigeKosten(); zeigeEinheiten(); zeigeWerte(); zeigeEinstellungen(); zeigeDiagramme();
     $("fuss").textContent = `${Object.keys(verlauf).length} Tage gespeichert · Daten: Garmin · Faustregeln, kein Ersatz für Arzt oder Trainer`;
   }
 
   // ---------------- Export: PDF und CSV (entsteht am Handy, geht nirgends hin außer dorthin, wo man teilt) ----------------
-  const wdhText = (a) => {
+  const wdhTeile = (a) => {
     const teile = (a.abschnitte || []).filter((x) => x.typ === "active" && x.m && x.s);
-    if (!teile.length || (teile.length === 1 && (teile[0].n || 1) === 1 && a.meter && teile[0].m > a.meter * 0.85)) return "";
+    return teile.length === 1 && (teile[0].n || 1) === 1 && a.meter && teile[0].m > a.meter * 0.85 ? [] : teile;
+  };
+  // "3 x 8 min", wenn die Zeit glatt ist, sonst "5 x 1000 m"
+  const wdhKurz = (a) => wdhTeile(a).map((x) => {
+    const n = x.n || 1, min = x.s / n / 60, m = x.m / n;
+    const wie = min >= 3 && Math.abs(min - Math.round(min)) < 0.02 && Math.abs(m - Math.round(m / 100) * 100) > 1 ? `${Math.round(min)} min` : `${Math.round(m / 10) * 10} m`;
+    return n > 1 ? `${n} × ${wie}` : wie;
+  }).join(" + ");
+  const wdhPace = (a) => { const x = wdhTeile(a)[0]; return x && a.gruppe === "lauf" ? `${mmss(x.s / x.m * 1000)} /km` : ""; };
+  const wdhText = (a) => {
+    const teile = wdhTeile(a);
+    if (!teile.length) return "";
     return teile.map((x) => { const n = x.n || 1; return `${n} x ${Math.round(x.m / n)} m in ${mmss(x.s / n)} (${mmss(x.s / x.m * 1000)} /km)`; }).join(", ");
   };
   const planZeilen = (p) => (!p ? [] : [`${p.titel}${p.dauer_min ? `, ${p.dauer_min} min` : ""}${p.km ? `, ${zahl(p.km)} km` : ""}`, ...(p.art === "erledigt" ? [] : p.ablauf || []).map((z) => "- " + z)]);
 
+  const exportAb = () => montagVon(plusTage(bericht?.datum || heuteIso(), -27));
   function baueCsv() {
-    const kopf = ["Datum", "Tag", "Ampel", "Punkte", "Schlaf_h", "Schlaf_Score", "HRV", "Ruhepuls", "BodyBattery_max", "BodyBattery_min", "Stress", "Schritte",
+    const kopf = ["Zeile", "Datum", "Tag", "Ampel", "Punkte", "Schlaf_h", "Schlaf_Score", "HRV", "Ruhepuls", "BodyBattery_max", "BodyBattery_min", "Stress", "Schritte",
       "Belastung", "VO2max", "Geplant", "Sport", "Start", "Dauer_min", "km", "Tempo", "Puls_Schnitt", "Puls_max", "Hoehenmeter", "Kadenz",
       "Z1_min", "Z2_min", "Z3_min", "Z4_min", "Z5_min", "Wiederholungen", "Note", "Note_Text", "Notiz"];
+    // Mittelding: letzte 4 Wochen jeder Tag, davor eine Zeile pro Woche und nur die harten und langen Läufe einzeln.
+    const genau = exportAb();
     const wert = (x) => {
       if (x == null) return "";
       if (typeof x === "number") return String(Math.round(x * 100) / 100).replace(".", ",");
       return `"${String(x).replace(/"/g, '""')}"`;
     };
     const zeilen = [kopf.join(";")];
-    for (const t of Object.keys(verlauf).sort()) {
+    for (const w of (bericht?.wochen || []).filter((x) => x.woche_ab < genau)) {
+      const werte = { Schlaf_h: w.schlaf_h, HRV: w.hrv, Ruhepuls: w.ruhepuls, VO2max: w.vo2max, Sport: "Laufen gesamt", km: w.lauf_km,
+        Notiz: [`${w.laeufe} Läufe, ${w.harte} harte, längster ${zahl(w.laengster_km)} km`, w.rad_min ? `Rad ${w.rad_min} min` : "", w.schwimm_min ? `Schwimmen ${w.schwimm_min} min` : "",
+          w.tempo_puls_145 ? `Tempo bei Puls 145: ${w.tempo_puls_145} /km` : "", w.phase].filter(Boolean).join("; ") };
+      zeilen.push(kopf.map((k) => wert(k === "Zeile" ? "Woche" : k === "Datum" ? w.woche_ab : werte[k])).join(";"));
+    }
+    for (const { datum: t, typ, a } of schluesselListe().filter((x) => x.datum < genau)) {
+      const z = a.zonen_min || [];
+      const werte = { Zeile: typ === "lang" ? "Langer Lauf" : "Harter Lauf", Datum: t, Tag: wt(t), VO2max: num(t, "vo2max"), Sport: sportName(a.art), Start: a.start,
+        Dauer_min: a.sek / 60, km: a.km, Tempo: tempoText(a), Puls_Schnitt: a.hf, Puls_max: a.hf_max, Hoehenmeter: a.hm, Kadenz: a.kadenz,
+        Z1_min: z[0], Z2_min: z[1], Z3_min: z[2], Z4_min: z[3], Z5_min: z[4], Wiederholungen: wdhText(a) };
+      zeilen.push(kopf.map((k) => wert(werte[k])).join(";"));
+    }
+    for (const t of Object.keys(verlauf).sort().filter((x) => x >= genau)) {
       const v = verlauf[t], akt = v.akt?.length ? v.akt : [null];
       akt.forEach((a, i) => {
         const z = a?.zonen_min || [], erste = i === 0;
         const tagWerte = [v.ampel ? NAME[v.ampel] : null, v.punkte, v.schlaf_h, v.schlaf_score, v.hrv, v.ruhepuls, v.bb_max, v.bb_min, v.stress, v.schritte,
           v.belastung, v.vo2max, v.soll ? v.soll.titel + (v.soll.kurz ? ` (${v.soll.kurz})` : "") : v.plan];
-        zeilen.push([t, wt(t), ...tagWerte.map((x) => (erste ? x : null)),
+        zeilen.push(["Tag", t, wt(t), ...tagWerte.map((x) => (erste ? x : null)),
           a ? sportName(a.art) : null, a?.start, a ? (a.sek ? a.sek / 60 : a.min) : null, a?.km, a ? tempoText(a) : null, a?.hf, a?.hf_max, a?.hm, a?.kadenz,
           z[0], z[1], z[2], z[3], z[4], a ? wdhText(a) : null, erste ? v.note?.note : null, erste ? v.note?.text : null, erste ? notizText(t) : null].map(wert).join(";"));
       });
@@ -1471,16 +1556,28 @@
     }
     if (b.plan) { d.titel(`Plan für ${wt(b.datum)} ${kurz(b.datum)} (Ampel ${NAME[b.farbe] || "offen"})`); planZeilen(b.plan).forEach((z) => d.text(z)); }
     if (b.morgen) { d.titel(`Vorschau für ${wt(b.morgen.datum)} ${kurz(b.morgen.datum)}`); planZeilen(b.morgen).forEach((z) => d.text(z)); }
-    d.titel("Einheiten der letzten 6 Wochen");
+    const genau = exportAb(), nah = alleTage().filter((t) => t >= genau).reverse();
+    if (b.wochen?.length) {
+      d.titel(`Verlauf pro Woche seit ${kurz(b.verlauf_ab)}`);
+      for (const x of b.pausen || []) d.text(`- ${x.name}: ${kurz(x.von)} bis ${kurz(x.bis)}`);
+      d.tabelle(["Woche ab", "Läufe", "Lauf km", "längster", "harte", "Rad min", "Schw. min", "VO2max", "Tempo bei Puls 145", "HRV", "Ruhepuls", "Schlaf h", ""],
+        b.wochen.map((w) => [kurz(w.woche_ab), String(w.laeufe), st(w.lauf_km, 1), st(w.laengster_km, 1), String(w.harte), st(w.rad_min), st(w.schwimm_min), st(w.vo2max),
+          w.tempo_puls_145 || "", st(w.hrv), st(w.ruhepuls), st(w.schlaf_h, 1), w.phase]), [9, 7, 8, 8, 7, 8, 9, 8, 10, 6, 9, 8, 10]);
+      d.titel(`Harte und lange Läufe bis ${kurz(plusTage(genau, -1))}`);
+      d.tabelle(["Tag", "Art", "km", "Tempo", "Puls", "max", "min in Z1–Z5", "VO2max", "Wiederholungen"], schluesselListe().filter((x) => x.datum < genau).reverse().map(({ datum, typ, a }) =>
+        [`${wt(datum)} ${kurz(datum)}`, typ, st(a.km, 1), tempoText(a).replace(" /km", ""), st(a.hf), st(a.hf_max), (a.zonen_min || []).map((z) => Math.round(z)).join(" / "), st(num(datum, "vo2max")), wdhText(a)]),
+        [9, 6, 6, 7, 6, 6, 15, 8, 30]);
+    }
+    d.titel("Alle Einheiten der letzten 4 Wochen");
     const einheiten = [];
-    for (const t of tageListe(42).reverse()) einheitenVon(t).forEach((a, i) => {
+    for (const t of nah) einheitenVon(t).forEach((a, i) => {
       const n = i === 0 ? verlauf[t].note : null;
       einheiten.push([`${wt(t)} ${kurz(t)}`, sportName(a.art), st(a.sek ? a.sek / 60 : a.min), st(a.km, 1), tempoText(a).replace(" /km", ""), st(a.hf), st(a.hf_max),
         (a.zonen_min || []).map((z) => Math.round(z)).join(" / "), n ? String(n.note) : "", [wdhText(a), n?.text].filter(Boolean).join(". ")]);
     });
     d.tabelle(["Tag", "Sport", "min", "km", "Tempo", "Puls", "max", "min in Z1–Z5", "Note", "Wiederholungen und Bewertung"], einheiten, [9, 9, 5, 6, 8, 6, 6, 14, 6, 34]);
     d.titel("Tageswerte der letzten 4 Wochen");
-    d.tabelle(["Tag", "Ampel", "Schlaf h", "Score", "HRV", "Ruhepuls", "Body B.", "Stress", "Schritte", "Last", "Notiz"], tageListe(28).reverse().map((t) => {
+    d.tabelle(["Tag", "Ampel", "Schlaf h", "Score", "HRV", "Ruhepuls", "Body B.", "Stress", "Schritte", "Last", "Notiz"], nah.map((t) => {
       const v = verlauf[t] || {};
       return [`${wt(t)} ${kurz(t)}`, NAME[v.ampel] || "", st(v.schlaf_h, 1), st(v.schlaf_score), st(v.hrv), st(v.ruhepuls), st(v.bb_max), st(v.stress), st(v.schritte), st(v.belastung), notizText(t)];
     }), [9, 7, 8, 7, 6, 9, 8, 7, 9, 6, 26]);
